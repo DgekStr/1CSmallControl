@@ -2133,7 +2133,7 @@ def base_jobs(bid):
     row = db().execute("SELECT * FROM bases WHERE id = ?", (bid,)).fetchone()
     if not row:
         abort(404)
-    _toggle_jobs(row['slug'])
+    _toggle_jobs(row['ib_name'] or row['db_name'] or row['slug'])
     return redirect(url_for('admin', tab='bases'))
 
 
@@ -2199,7 +2199,7 @@ def portal_base_jobs(bid):
                                (session['uid'], bid)).fetchone()
         if not allowed:
             abort(403)
-    _toggle_jobs(row['slug'])
+    _toggle_jobs(row['ib_name'] or row['db_name'] or row['slug'])
     return redirect(url_for('index', sync=1))
 
 

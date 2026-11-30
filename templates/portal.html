@@ -100,7 +100,7 @@
                   data-open="dlg-v8i" data-v8i="{{ url_for('base_v8i', bid=b.id) }}"
                   data-base="{{ b.slug }}"><i data-lucide="download"></i>Подключение *.v8i</button>
           </div>
-          {% set jobs_on = (jobs.get(b.slug) if jobs else 'off') == 'on' %}
+          {% set jobs_on = (jobs.get(b.ib_name or b.db_name or b.slug) if jobs else 'off') == 'on' %}
 
           <div class="base-tools">
           <form method="post" action="{{ url_for('portal_base_jobs', bid=b.id) }}"

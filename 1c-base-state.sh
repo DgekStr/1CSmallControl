@@ -18,7 +18,8 @@ RAS=${IC_RAS:-127.0.0.1:1545}
 CLUSTER=$($RAC "$RAS" cluster list 2>/dev/null | awk '/^cluster/{print $3; exit}')
 [ -n "$CLUSTER" ] || exit 2
 
-LIST=$($RAC "$RAS" infobase summary list --cluster="$CLUSTER" 2>/dev/null | awk -F' *: *' '/^name/{print $2}')
+CA=(--cluster="$CLUSTER" --cluster-user="${IC_CLUSTER_USER:-}" --cluster-pwd="${IC_CLUSTER_PWD:-}")
+LIST=$($RAC "$RAS" infobase "${CA[@]}" summary list 2>/dev/null | awk -F' *: *' '/^name/{print $2}')
 
 for NAME in "$@"; do
   if echo "$LIST" | grep -qx "$NAME"; then
