@@ -717,3 +717,23 @@ input,select,textarea{font-size:calc(13px*var(--fs))}
 .login-actions .login-presentation svg{width:15px;height:15px}
 @media (max-width:360px){.login-actions{grid-template-columns:1fr}}
 
+
+
+/* Выход и предупреждение о сеансе 1С */
+.logout-button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; white-space: nowrap; }
+.session-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin: 0 0 16px; padding: 12px 14px;
+  border: 1px solid rgba(245, 158, 11, .35);
+  border-left: 3px solid #f59e0b;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, .08);
+  color: var(--text, #e5e7eb);
+  font-size: 13px; line-height: 1.45;
+}
+.session-note i { flex: 0 0 auto; color: #f59e0b; margin-top: 1px; }
+.session-note strong { color: #fbbf24; }
+@media (max-width: 720px) {
+  .logout-button span { display: none; }
+  .logout-button { padding: 8px; }
+}

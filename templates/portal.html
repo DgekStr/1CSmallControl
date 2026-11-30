@@ -33,7 +33,7 @@
     </form>
 </div>
 <button type="button" class="icon-button" data-open="dlg-settings" title="Настройки" aria-label="Настройки"><i data-lucide="settings"></i></button>
-        <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="icon-button" title="Выйти" aria-label="Выйти"><i data-lucide="log-out"></i></button></form>
+        <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="button logout-button" type="submit" title="Завершить сеанс 1С и выйти"><i data-lucide="log-out"></i><span>Выход</span></button></form>
         </div>
       </div>
     
@@ -70,6 +70,13 @@
             <i data-lucide="presentation"></i> Презентация
           </a>
         </div>
+      </div>
+      <div class="session-note" role="note">
+        <i data-lucide="clock-alert"></i>
+        <div><strong>Закрытие вкладки не завершает сеанс 1С.</strong>
+          Он остаётся активным до 24 часов, может занимать лицензию и не освобождается бэкапом.
+          При кратком обрыве интернета сеанс восстановится автоматически.
+          Если работа закончена — нажмите <strong>«Выход»</strong>: портал завершит и сеансы 1С.</div>
       </div>
       {% if bases %}
       <div class="base-grid">
@@ -1012,5 +1019,23 @@
   });
 })();
 </script>
+  <form id="tab-close-beacon" style="display:none"><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>
+  <script>
+  (function () {
+    var f = document.getElementById('tab-close-beacon');
+    if (!f) return;
+    var t = f.querySelector('input[name="csrf"]');
+    if (!t) return;
+    var sent = false;
+    function send() {
+      if (sent) return;
+      sent = true;
+      var data = new URLSearchParams();
+      data.append('csrf', t.value);
+      try { navigator.sendBeacon('/session/end', data); } catch (e) {}
+    }
+    window.addEventListener('pagehide', send);
+  })();
+  </script>
 </body>
 </html>

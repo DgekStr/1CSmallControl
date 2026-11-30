@@ -1165,9 +1165,27 @@ def sessions_kick_mine():
     return redirect(url_for('portal'))
 
 
+@app.route('/session/end', methods=['POST'])
+@login_required
+def session_end():
+    """Beacon при закрытии вкладки: фиксируем событие, сеанс 1С не трогаем."""
+    check_csrf()
+    audit('tab_close', session.get('user', ''))
+    return ('', 204)
+
+
 @app.route('/logout', methods=['POST'])
 def logout():
-    audit('logout', session.get('user', ''))
+    login = session.get('user') or ''
+    audit('logout', login)
+    # «Выход» завершает не только сессию портала, но и сеансы 1С этого пользователя.
+    if login:
+        try:
+            jid, _ = _job_start('kick-user', 'Завершение сеансов 1С при выходе (%s)' % login,
+                                ['/usr/local/bin/1c-kick-user', login], session.get('uid'))
+            audit('logout_kick', '%s: задание %s' % (login, jid))
+        except Exception:  # noqa: BLE001
+            pass
     if session.get('visit'):
         db().execute("UPDATE visits SET ended_at = datetime('now','localtime') WHERE id = ? AND ended_at IS NULL",
                      (session['visit'],))
