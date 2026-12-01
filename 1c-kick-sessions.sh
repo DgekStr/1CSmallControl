@@ -3,8 +3,6 @@
 # 1c-kick-sessions [--dry] <инфобаза> — завершает все сеансы указанной базы 1С.
 #   --dry            только показать сеансы
 #   KICK_DENY_SEC=N  на сколько секунд запретить вход (по умолчанию 0).
-#                    20 с вешали веб-клиент: он не показывал «сеанс завершён»,
-#                    а просто замирал на время запрета. Включайте осознанно.
 set -uo pipefail
 
 DRY=0
@@ -23,9 +21,6 @@ fi
 
 RAC=${IC_RAC:-/opt/1cv8/x86_64/8.3.27.2342/rac}
 RAS=${IC_RAS:-127.0.0.1:1545}
-CA=(--cluster-user="${IC_CLUSTER_USER:-}" --cluster-pwd="${IC_CLUSTER_PWD:-}")
-# операции с конкретной инфобазой (в т.ч. запрет сеансов) требуют её администратора
-IBA=(--infobase-user="${IC_ADMIN_USER:-}" --infobase-pwd="${IC_ADMIN_PWD:-}")
 DENY_SEC=${KICK_DENY_SEC:-0}
 
 CLUSTER=${IC_CLUSTER:-$($RAC "$RAS" cluster list 2>/dev/null | awk '/^cluster/{print $3; exit}')}
@@ -34,7 +29,28 @@ if [ -z "$CLUSTER" ]; then
   exit 2
 fi
 
-IB=$($RAC "$RAS" infobase summary list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null \
+CA=(--cluster="$CLUSTER" --cluster-user="${IC_CLUSTER_USER:-}" --cluster-pwd="${IC_CLUSTER_PWD:-}")
+
+# Пароль администратора конкретной ИБ (нужен только для запрета входа).
+cred() {
+  python3 - "$1" <<'PY'
+import json
+import sys
+try:
+    with open('/etc/1c-portal/1c-base-admins.json', encoding='utf-8') as fh:
+        data = json.load(fh)
+except Exception:
+    data = {}
+entry = data.get(sys.argv[1], {}) if isinstance(data, dict) else {}
+print(entry.get('user', ''), entry.get('pwd', ''))
+PY
+}
+
+read -r IU IP < <(cred "$NAME")
+[ -n "$IU" ] || IU="${IC_ADMIN_USER:-}"
+[ -n "$IP" ] || IP="${IC_ADMIN_PWD:-}"
+
+IB=$($RAC "$RAS" infobase "${CA[@]}" summary list 2>/dev/null \
       | awk -F' *: *' -v w="$NAME" '/^infobase /{u=$2} /^name /{if($2==w){print u; exit}}')
 if [ -z "$IB" ]; then
   echo "информационная база «$NAME» не найдена"
@@ -42,7 +58,7 @@ if [ -z "$IB" ]; then
 fi
 
 # session list: берём сеансы именно этой инфобазы (--infobase не поддерживается)
-mapfile -t SESSIONS < <($RAC "$RAS" session list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null \
+mapfile -t SESSIONS < <($RAC "$RAS" session "${CA[@]}" list 2>/dev/null \
   | awk -F' *: *' -v ib="$IB" '
       /^session /{s=$2}
       /^infobase /{i=$2}
@@ -61,31 +77,29 @@ if [ "$DRY" = "1" ]; then
 fi
 
 # 1) короткий запрет входа, чтобы веб-клиент не переподключился мгновенно.
-#    Делаем это только если у нас есть права администратора этой ИБ
-#    (иначе включить/выключить запрет не сможем — база останется закрытой).
 IB_OK=0
-if [ -n "$($RAC "$RAS" infobase info --cluster="$CLUSTER" --infobase="$IB" "${CA[@]}" "${IBA[@]}" 2>/dev/null)" ]; then
+if [ -n "$($RAC "$RAS" infobase "${CA[@]}" info --infobase="$IB" \
+          --infobase-user="$IU" --infobase-pwd="$IP" 2>/dev/null)" ]; then
   IB_OK=1
 fi
 if [ ${#SESSIONS[@]} -gt 0 ] && [ "$DENY_SEC" -gt 0 ] && [ "$IB_OK" = "1" ]; then
-  $RAC "$RAS" infobase update --cluster="$CLUSTER" --infobase="$IB" \
-       --sessions-deny=on "${CA[@]}" "${IBA[@]}" >/dev/null 2>&1 || true
+  $RAC "$RAS" infobase "${CA[@]}" update --infobase="$IB" \
+       --infobase-user="$IU" --infobase-pwd="$IP" --sessions-deny=on >/dev/null 2>&1 || true
   (
     sleep "$DENY_SEC"
-    $RAC "$RAS" infobase update --cluster="$CLUSTER" --infobase="$IB" \
-         --sessions-deny=off "${CA[@]}" "${IBA[@]}" >/dev/null 2>&1 || true
+    $RAC "$RAS" infobase "${CA[@]}" update --infobase="$IB" \
+         --infobase-user="$IU" --infobase-pwd="$IP" --sessions-deny=off >/dev/null 2>&1 || true
   ) >/dev/null 2>&1 &
   disown 2>/dev/null || true
 fi
 
-# 2) завершаем сеансы — с учётными данными администратора кластера,
-#    иначе rac отвечает «Администратор кластера не аутентифицирован»
+# 2) завершаем сеансы
 OK=0
 FAIL=0
 FIRST_ERR=''
 for s in "${SESSIONS[@]}"; do
   [ -n "$s" ] || continue
-  ERR=$($RAC "$RAS" session terminate --cluster="$CLUSTER" --session="$s" "${CA[@]}" 2>&1)
+  ERR=$($RAC "$RAS" session "${CA[@]}" terminate --session="$s" 2>&1)
   if [ -z "$ERR" ]; then
     OK=$((OK + 1))
   else

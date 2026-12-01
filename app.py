@@ -1155,7 +1155,7 @@ def sessions_kick_mine():
     login = session.get('user') or ''
     # завершение может занимать секунды — запускаем в фоне, страница не «висит»
     jid, _ = _job_start('kick-user', 'Завершение сеансов 1С (%s)' % login,
-                        ['/usr/local/bin/1c-kick-user', login], session.get('uid'))
+                        ['/usr/local/bin/1c-kick-user', login, session.get('name') or ''], session.get('uid'))
     audit('sessions_kick_mine', '%s: задание %s' % (login, jid))
     wants_json = ('application/json' in (request.headers.get('Accept') or '')
                   or request.headers.get('X-Requested-With') == 'XMLHttpRequest')
@@ -1182,7 +1182,7 @@ def logout():
     if login:
         try:
             jid, _ = _job_start('kick-user', 'Завершение сеансов 1С при выходе (%s)' % login,
-                                ['/usr/local/bin/1c-kick-user', login], session.get('uid'))
+                                ['/usr/local/bin/1c-kick-user', login, session.get('name') or ''], session.get('uid'))
             audit('logout_kick', '%s: задание %s' % (login, jid))
         except Exception:  # noqa: BLE001
             pass
