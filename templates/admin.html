@@ -66,14 +66,25 @@
       {% if tab == 'users' %}
       <div class="page-heading">
         <div><div class="eyebrow">АДМИНИСТРИРОВАНИЕ</div><h1>Клиенты</h1><p class="muted">Учётные записи и пароли портала</p></div>
-        <div class="heading-actions"><button class="button primary" data-open="dlg-user"><i data-lucide="plus"></i>Добавить клиента</button></div>
+        <div class="heading-actions">
+          <button class="button" type="button" id="users-filter-clear"><i data-lucide="filter-x"></i>Сбросить фильтры</button>
+          <button class="button primary" data-open="dlg-user"><i data-lucide="plus"></i>Добавить клиента</button>
+        </div>
       </div>
       <div class="table-scroll">
-        <table class="data-table">
-          <thead><tr><th>Логин</th><th>ФИО</th><th>Организация</th><th>Роль</th><th>Статус</th><th>Создан</th><th></th></tr></thead>
+        <table class="data-table users-table" id="users-table">
+          <thead><tr>
+            <th>Логин<input class="col-filter" type="search" data-filter="login" placeholder="фильтр" aria-label="Фильтр по логину"></th>
+            <th>ФИО<input class="col-filter" type="search" data-filter="name" placeholder="фильтр" aria-label="Фильтр по ФИО"></th>
+            <th>Организация<input class="col-filter" type="search" data-filter="org" placeholder="фильтр" aria-label="Фильтр по организации"></th>
+            <th>Роль<select class="col-filter" data-filter="role" aria-label="Фильтр по роли"><option value="">все</option><option value="admin">админ</option><option value="client">клиент</option></select></th>
+            <th>Статус<select class="col-filter" data-filter="status" aria-label="Фильтр по статусу"><option value="">все</option><option value="active">активен</option><option value="blocked">заблокирован</option></select></th>
+            <th>Создан<input class="col-filter" type="search" data-filter="created" placeholder="ГГГГ-ММ-ДД" aria-label="Фильтр по дате создания"></th>
+            <th></th>
+          </tr></thead>
           <tbody>
           {% for u in users %}
-            <tr>
+            <tr class="user-row" data-role="{{ u.role }}" data-active="{{ 1 if u.is_active else 0 }}">
               <td><span class="mono">{{ u.username }}</span></td>
               <td>{{ u.full_name }}</td>
               <td>{{ u.organization or '—' }}</td>
@@ -96,6 +107,41 @@
           </tbody>
         </table>
       </div>
+      <script>
+      (function () {
+        var table = document.getElementById('users-table');
+        if (!table) return;
+        var filters = table.querySelectorAll('.col-filter');
+        var rows = table.querySelectorAll('tbody tr.user-row');
+        function value(name) {
+          var el = table.querySelector('.col-filter[data-filter="' + name + '"]');
+          return el ? el.value.trim().toLowerCase() : '';
+        }
+        function apply() {
+          var login = value('login'), name = value('name'), org = value('org');
+          var role = value('role'), status = value('status'), created = value('created');
+          for (var i = 0; i < rows.length; i++) {
+            var tr = rows[i], cells = tr.cells, ok = true;
+            if (login && cells[0].textContent.toLowerCase().indexOf(login) < 0) ok = false;
+            if (name && cells[1].textContent.toLowerCase().indexOf(name) < 0) ok = false;
+            if (org && cells[2].textContent.toLowerCase().indexOf(org) < 0) ok = false;
+            if (role && tr.getAttribute('data-role') !== role) ok = false;
+            if (status && tr.getAttribute('data-active') !== (status === 'active' ? '1' : '0')) ok = false;
+            if (created && cells[5].textContent.toLowerCase().indexOf(created) < 0) ok = false;
+            tr.hidden = !ok;
+          }
+        }
+        for (var j = 0; j < filters.length; j++) {
+          filters[j].addEventListener('input', apply);
+          filters[j].addEventListener('change', apply);
+        }
+        var clear = document.getElementById('users-filter-clear');
+        if (clear) clear.addEventListener('click', function () {
+          for (var k = 0; k < filters.length; k++) filters[k].value = '';
+          apply();
+        });
+      })();
+      </script>
       {% endif %}
 
       {% if tab == 'bases' %}
