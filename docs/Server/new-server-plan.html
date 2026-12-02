@@ -90,20 +90,20 @@
   <div class="head">
     <div>
       <h1>План переезда сервера 1С</h1>
-      <div class="sub">Ryzen 9 3900X + B450 Tomahawk Max · Proxmox VE 8.4 · PostgreSQL · окно выходного дня</div>
+      <div class="sub">Ryzen 9 3900X + B450 Tomahawk Max · 64 ГБ DDR4 · XPG S70 Blade 512 ГБ · Proxmox VE 8.4</div>
     </div>
     <div class="meta">
-      <b>Версия:</b> 2.0 · 20.11.2026<br>
-      <b>Статус:</b> согласован, ждём диски<br>
-      <b>Источник:</b> docs/Server/new-server-plan.md
+      <b>Версия:</b> 2.1 · 02.12.2026<br>
+      <b>Статус:</b> тестовый сервер работает; блокеры: первый x16, нет диска резерва<br>
+      <b>Источник:</b> docs/Server/new-server-plan.md · pve4
     </div>
   </div>
 
   <div class="cards">
     <div class="card"><div class="k">Этапов</div><div class="v">8 <small>0–7</small></div></div>
-    <div class="card"><div class="k">Работы</div><div class="v">14–20 <small>ч</small></div></div>
-    <div class="card"><div class="k">Тест дома</div><div class="v">2 <small>дня</small></div></div>
-    <div class="card"><div class="k">Простой 1С</div><div class="v">15–40 <small>мин</small></div></div>
+    <div class="card"><div class="k">Готово</div><div class="v">4 <small>из 8</small></div></div>
+    <div class="card"><div class="k">Тест дома</div><div class="v">выполнен</div></div>
+    <div class="card"><div class="k">Простой 1С</div><div class="v">0 <small>мин (тест)</small></div></div>
   </div>
 
   <h2>Этапы: время · контроль · роль ИИ-агента</h2>
@@ -120,56 +120,56 @@
     <tbody>
       <tr>
         <td class="num b">0</td>
-        <td class="b">Клон боевой ВМ<br><span style="color:var(--mut);font-weight:400">vzdump 213 → restore 913</span></td>
+        <td class="b">Клон боевой ВМ<br><span style="color:var(--mut);font-weight:400">vzdump 213 → restore 913</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">2–3 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">сверка размеров и запуск клона</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент делает дамп, копирование, restore, проверку БД</span></td>
       </tr>
       <tr>
         <td class="num b">1</td>
-        <td class="b">Проверка железа<br><span style="color:var(--mut);font-weight:400">SMART, memtest, BIOS</span></td>
+        <td class="b">Проверка железа<br><span style="color:var(--mut);font-weight:400">SMART, BIOS, RAM</span><br><span class="chip c-norm">готово</span> <span class="chip c-imp">x16 мёртв</span></td>
         <td class="num">1–2 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">нет ошибок SMART, memtest без сбоев</span></td>
         <td><span class="chip a-part">ассист</span><br><span style="color:var(--mut);font-size:12px">агент запускает тесты и читает отчёт; физика — человек</span></td>
       </tr>
       <tr>
         <td class="num b">2</td>
-        <td class="b">Установка PVE 8.4<br><span style="color:var(--mut);font-weight:400">vmbr0/vmbr1, обновления</span></td>
+        <td class="b">Установка PVE 8.4<br><span style="color:var(--mut);font-weight:400">vmbr0/vmbr1, обновления</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">1,5–2,5 ч</td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">версия 8.4, сеть, доступ по SSH</span></td>
         <td><span class="chip a-part">ассист</span><br><span style="color:var(--mut);font-size:12px">ISO и консоль — человек; сеть и пакеты — агент</span></td>
       </tr>
       <tr>
         <td class="num b">3</td>
-        <td class="b">Тест дома<br><span style="color:var(--mut);font-weight:400">1С, БД, портал, бэкапы, лицензии</span></td>
+        <td class="b">Тест дома<br><span style="color:var(--mut);font-weight:400">1С, БД, портал, бэкапы, лицензии</span><br><span class="chip c-imp">85%</span></td>
         <td class="num">4–6 ч<br><span style="color:var(--mut);font-size:11px">2 дня календарно</span></td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G1: вход, отчёты, 5 сеансов</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент поднимает сервисы, гоняет чек-лист, сравнивает конфигурации; ключ HASP — человек</span></td>
       </tr>
       <tr>
         <td class="num b">4</td>
-        <td class="b">Переезд в серверную<br><span style="color:var(--mut);font-weight:400">транспорт, монтаж, сеть</span></td>
+        <td class="b">Переезд в серверную<br><span style="color:var(--mut);font-weight:400">транспорт, монтаж, сеть</span><br><span class="chip c-imp">ожидает</span></td>
         <td class="num">2–3 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">связь с кластером, коросинк</span></td>
         <td><span class="chip a-none">нет</span><br><span style="color:var(--mut);font-size:12px">физическая работа; агент готовит конфиг заранее</span></td>
       </tr>
       <tr>
         <td class="num b">5</td>
-        <td class="b">Ввод в кластер<br><span style="color:var(--mut);font-weight:400">pvecm add, кворум</span></td>
+        <td class="b">Ввод в кластер<br><span style="color:var(--mut);font-weight:400">pvecm add, кворум</span><br><span class="chip c-crit">блокер</span></td>
         <td class="num">0,5–1 ч</td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G2: 4 узла, Quorate: Yes</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент выполняет join и проверки; подтверждение — человек</span></td>
       </tr>
       <tr>
         <td class="num b">6</td>
-        <td class="b">Миграция ВМ 213<br><span style="color:var(--mut);font-weight:400">--with-local-disks</span></td>
+        <td class="b">Миграция ВМ 213<br><span style="color:var(--mut);font-weight:400">--with-local-disks</span><br><span class="chip c-imp">ожидает</span></td>
         <td class="num">40–60 мин<br><span style="color:var(--mut);font-size:11px">простой 15–40 мин</span></td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G3: ВМ запущена, 1С и портал 200</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">shutdown → migrate → start → мониторинг; окно подтверждает человек</span></td>
       </tr>
       <tr>
         <td class="num b">7</td>
-        <td class="b">Проверка и откат<br><span style="color:var(--mut);font-weight:400">снапшот, чек-лист, ключи</span></td>
+        <td class="b">Проверка и откат<br><span style="color:var(--mut);font-weight:400">снапшот, чек-лист, ключи</span><br><span class="chip c-imp">ожидает</span></td>
         <td class="num">1–2 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">гейт G4: бэкап восстановлен, лицензии видны</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент собирает метрики, отчёт, проверяет публикации</span></td>
@@ -187,6 +187,47 @@
     <div class="bar"><span>5 · кластер</span><div class="track"><div class="fill" style="width:17%"></div></div><span class="num">0,5–1 ч</span></div>
     <div class="bar"><span>6 · миграция</span><div class="track"><div class="fill w" style="width:17%"></div></div><span class="num">40–60 мин</span></div>
     <div class="bar"><span>7 · проверка</span><div class="track"><div class="fill" style="width:33%"></div></div><span class="num">1–2 ч</span></div>
+  </div>
+
+  <h2>Фактический прогресс по этапам</h2>
+  <div class="bars">
+    <div class="bar"><span>0 · клон ВМ</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>1 · железо</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>2 · Proxmox</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>3 · тест дома</span><div class="track"><div class="fill g" style="width:85%"></div></div><span class="num">85%</span></div>
+    <div class="bar"><span>4 · переезд</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
+    <div class="bar"><span>5 · кластер</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
+    <div class="bar"><span>6 · миграция</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
+    <div class="bar"><span>7 · проверка</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
+  </div>
+
+  <h2>Текущее состояние · 02.12.2026</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Сделано</h3>
+      <ul>
+        <li><b>XPG S70 Blade 512 ГБ</b> установлен; VM 213 (60+40 ГБ) перенесена в <code>nvme1c</code></li>
+        <li>Скорость БД: TPC-B <b>4 852 TPS (+21 %)</b>, запись <b>1,0 ГБ/с</b>, fsync <b>2 372/с</b></li>
+        <li><b>64 ГБ</b> RAM (4×16), стабильно на <b>2133 MT/s</b>; XMP выключен</li>
+        <li>1С, PostgreSQL, портал, кластер — работают; бэкап 04:00 на HDD <code>archives1c</code></li>
+        <li>Диски: Patriot 45 121 ч PASS, HDD 18 906 ч, 0 переназначенных</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Блокеры и ограничения</h3>
+      <ul>
+        <li><b>Первый x16 не работает</b> — GPU только во втором; без GPU плата не проходит POST</li>
+        <li>Второй x16: <b>PCIe 2.0 x2</b> (~1 ГБ/с), занят GPU — переходник NVMe туда не поставить</li>
+        <li><b>Нет диска резерва 1С</b>: HDD — бэкап, не горячий резерв</li>
+        <li>Кластер: нет L2 10.10.10.0/24, USB-NIC без линка</li>
+        <li>Переезд в серверную и миграция ВМ 213 не выполнены</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Ближайшие шаги:</b> RMA/ремонт первого x16 или JEYI x1 / SATA SSD для холодного резерва;
+    оставить XMP выключенным; подготовить второй NIC/сеть для кластера; после этого — переезд и миграция.
   </div>
 
   <h2>Гейты контроля (что нельзя пропускать)</h2>
@@ -247,7 +288,7 @@
   <div id="chk"></div>
 
   <div class="foot">
-    <span>План переезда сервера 1С · v2.0 · 20.11.2026</span>
+    <span>План переезда сервера 1С · v2.1 · 02.12.2026</span>
     <span>Источники: new-server-plan.md · server-proposal «_финал»</span>
   </div>
 </div>
@@ -255,22 +296,26 @@
 <script>
 (function(){
   var items = [
-    "Куплены NVMe 970 EVO Plus ×2 и адаптер PA19",
-    "Память 32 ГБ (или расширена до 64 ГБ)",
-    "Собран тестовый сегмент 192.168.0.0/24 (vmbr1 + коммутатор)",
-    "Клон ВМ 213 (ID 913) восстановлен и открывается",
-    "Ключ HASP подключён, лицензии видны внутри клона",
-    "srv1cv8 запускается (проверена серверная лицензия)",
-    "Прогнаны бэкап и восстановление",
-    "Проверены 5 одновременных сеансов",
-    "Согласовано окно переезда",
-    "Снапшот/дамп боевой ВМ 213 перед миграцией"
+    "XPG S70 Blade 512 ГБ установлен и сделан основным диском 1С",
+    "Память 64 ГБ (4×16) установлена и видна",
+    "2133 MT/s стабильно, XMP выключен (3200 не стартует)",
+    "Клон ВМ 213 восстановлен и открывается",
+    "1С, PostgreSQL, портал и кластер проверены",
+    "Бэкап 04:00 на archives1c создаётся, восстановление проверено",
+    "Первый x16 диагностирован — не работает",
+    "GPU работает во втором x16; без GPU нет POST",
+    "Второй диск под резерв 1С (NVMe/SATA) — НЕТ",
+    "Переезд в серверную — ожидает",
+    "Кластер 4 узла / corosync 10.10.10.0/24 — НЕТ",
+    "Миграция ВМ 213 и финальный откат — ожидают"
   ];
+  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true};
   var box = document.getElementById("chk");
   var pf = document.getElementById("pf");
   var pn = document.getElementById("pn");
   var saved = {};
-  try { saved = JSON.parse(localStorage.getItem("srv_plan_chk") || "{}"); } catch(e) { saved = {}; }
+  try { saved = JSON.parse(localStorage.getItem("srv_plan_chk_v2") || "{}"); } catch(e) { saved = {}; }
+  for (var dk in defaults) { if (!(dk in saved)) saved[dk] = defaults[dk]; }
   function upd(){
     var done = 0;
     items.forEach(function(_, i){ if (saved[i]) done++; });
@@ -285,7 +330,7 @@
     cb.addEventListener("change", function(){
       saved[i] = cb.checked;
       lab.className = "chk" + (cb.checked ? " done" : "");
-      try { localStorage.setItem("srv_plan_chk", JSON.stringify(saved)); } catch(e) {}
+      try { localStorage.setItem("srv_plan_chk_v2", JSON.stringify(saved)); } catch(e) {}
       upd();
     });
     var sp = document.createElement("span");
