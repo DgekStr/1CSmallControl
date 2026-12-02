@@ -1,4 +1,4 @@
-﻿#requires -version 5.1
+#requires -version 5.1
 <#
   Раздаёт страницу плана переезда по HTTP на всех интерфейсах (0.0.0.0) и открывает её в браузере.
   Каждое подключение пишется в консоль (живой лог) и в файл.
@@ -60,11 +60,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.path = "/" + FILE
         return super().do_GET()
     def log_message(self, fmt, *args):
-        ua = self.headers.get("User-Agent", "")[:90]
+        try:
+            ua = (self.headers.get("User-Agent") or "")[:90]
+        except Exception:
+            ua = "-"
+        try:
+            msg = fmt % args
+        except Exception:
+            msg = str(fmt)
         log("%s  %-15s  %s  [%s]" % (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             self.address_string(),
-            fmt % args,
+            msg,
             ua))
 
 os.chdir(ROOT)
@@ -85,6 +92,8 @@ Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
   Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } |
   ForEach-Object { Write-Host ("  по сети:  http://{0}:{1}/" -f $_.IPAddress, $Port) }
 Write-Host "Живой лог — ниже. Остановить: Ctrl+C" -ForegroundColor DarkGray
+Write-Host "На телефоне: http://<IP>:{0}/ — только HTTP, не HTTPS." -f $Port -ForegroundColor Yellow
+Write-Host "Если браузер сам ставит https — отключите 'Always use secure connections'." -ForegroundColor Yellow
 
 if (-not $NoOpen) {
   $browser = 'C:\Program Files\Yandex\YandexBrowser\Application\browser.exe'
