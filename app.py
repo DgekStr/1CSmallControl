@@ -37,7 +37,7 @@ IC_HOST = os.environ.get('PORTAL_IC_HOST', '1c.example.ru')
 SUPPORT_URL = os.environ.get('PORTAL_SUPPORT_URL', 'https://example.ru/contacts.html')
 SUPPORT_NAME = os.environ.get('PORTAL_SUPPORT_NAME', 'example.ru')
 # Версия портала — выводится в шапке и подвале.
-APP_VERSION = os.environ.get('PORTAL_VERSION', '2.1.5')
+APP_VERSION = os.environ.get('PORTAL_VERSION', '2.1.6')
 
 app = Flask(__name__)
 # S-09: ограничение размера запроса
@@ -4278,6 +4278,26 @@ def admin_jobs():
     if rows:
         current = _job_read(rows[0]['id'], tail=80)
     return render_template('jobs.html', jobs=rows, current=current)
+
+
+@app.route('/admin/jobs/clear', methods=['POST'])
+@admin_required
+def admin_jobs_clear():
+    """Очищает историю заданий. Активные задания не трогаем."""
+    check_csrf()
+    if request.form.get('confirm') != '1':
+        flash('Очистка истории не подтверждена')
+        return redirect(url_for('admin_jobs'))
+    conn = db()
+    running = conn.execute("SELECT COUNT(*) FROM jobs WHERE status = 'running'").fetchone()[0]
+    if running:
+        flash('Нельзя очистить историю: активных заданий — %d. Дождитесь завершения.' % running)
+        return redirect(url_for('admin_jobs'))
+    deleted = conn.execute("DELETE FROM jobs").rowcount
+    conn.commit()
+    audit('jobs_clear', 'удалено записей: %d' % deleted)
+    flash('История заданий очищена: %d записей' % deleted)
+    return redirect(url_for('admin_jobs'))
 
 
 if __name__ == '__main__':

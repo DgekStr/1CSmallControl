@@ -59,8 +59,13 @@
 
     <main class="main-content">
 
-    <h1 style="font-size:calc(18px*var(--fs));margin:0 0 4px">Задания сервиса</h1>
-    <p class="muted" style="margin:0 0 18px">Архивация, песочницы и другие длительные операции. Лог обновляется автоматически.</p>
+    <div style="display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px">
+      <div>
+        <h1 style="font-size:calc(18px*var(--fs));margin:0 0 4px">Задания сервиса</h1>
+        <p class="muted" style="margin:0">Архивация, песочницы и другие длительные операции. Лог обновляется автоматически.</p>
+      </div>
+      <button class="button danger" type="button" id="jobs-clear-open"><i data-lucide="trash-2"></i>Очистить историю</button>
+    </div>
 
     {% if current %}
     <section class="card" style="padding:0;overflow:hidden;margin-bottom:18px">
@@ -94,6 +99,29 @@
     </section>
   
     </main>
+    <dialog class="modal" id="dlg-jobs-clear">
+      <div class="modal-heading">
+        <h2>Очистить историю заданий?</h2>
+        <button type="button" class="icon-button" data-close aria-label="Закрыть"><i data-lucide="x"></i></button>
+      </div>
+      <div class="warning-list">
+        Будут удалены записи журнала: заголовки, статусы, даты и ссылки на логи.
+        Файлы логов на диске останутся. Действие необратимо.
+        Активные задания не удаляются — сначала дождитесь их завершения.
+      </div>
+      <form method="post" action="{{ url_for('admin_jobs_clear') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label class="check-label">
+          <input type="checkbox" name="confirm" value="1" id="jobs-clear-confirm" required>
+          <span>Я понимаю, что история будет удалена без возможности восстановления</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="button" data-close>Отмена</button>
+          <button type="submit" class="button danger" id="jobs-clear-submit" disabled>Очистить историю</button>
+        </div>
+      </form>
+    </dialog>
+
 <style>
     .job-log{margin:0;padding:14px 16px;border-radius:12px;background:#0b1220;color:#c7d2fe;
              font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:420px;overflow:auto}
@@ -133,5 +161,20 @@
   })();
   </script><script>document.addEventListener('DOMContentLoaded', function () { if (window.lucide) lucide.createIcons(); });</script>
   <script>document.addEventListener('DOMContentLoaded', function () { if (window.lucide) lucide.createIcons(); });</script>
+
+<script>
+(function () {
+  var dlg = document.getElementById('dlg-jobs-clear');
+  var open = document.getElementById('jobs-clear-open');
+  var cb = document.getElementById('jobs-clear-confirm');
+  var submit = document.getElementById('jobs-clear-submit');
+  if (open && dlg) open.addEventListener('click', function () { dlg.showModal(); });
+  if (dlg) {
+    dlg.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  }
+  if (cb && submit) cb.addEventListener('change', function () { submit.disabled = !cb.checked; });
+})();
+</script>
 </body>
 </html>
