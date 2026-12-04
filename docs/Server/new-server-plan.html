@@ -211,7 +211,7 @@
         <li><b>64 ГБ</b> RAM (4×16), стабильно на <b>2133 MT/s</b>; XMP выключен</li>
         <li>1С, PostgreSQL, портал, кластер — работают; бэкап 04:00 на HDD <code>archives1c</code></li>
         <li>Диски: Patriot 45 121 ч PASS, HDD 18 906 ч, 0 переназначенных</li>
-        <li><b>Резерв:</b> Patriot P320 512 ГБ, ext4 <code>/mnt/reserve1c</code>; hourly-бэкап в <code>:30</code>, 12 hourly + 7 daily</li>
+        <li><b>Резерв:</b> Patriot P320 512 ГБ, ext4 <code>/mnt/reserve1c</code>; daily-бэкап в <code>00:00</code>, 7 daily</li>
       </ul>
     </div>
     <div class="box">
@@ -219,7 +219,7 @@
       <ul>
         <li><b>Первый x16 не работает</b> — GPU только во втором; без GPU плата не проходит POST</li>
         <li>Второй x16: <b>PCIe 2.0 x2</b> (~1 ГБ/с), занят GPU — переходник NVMe туда не поставить</li>
-        <li><b>Резерв:</b> настроен hourly-бэкап на P320; нативный <code>pvesr</code> без кластера недоступен</li>
+        <li><b>Резерв:</b> настроен daily-бэкап на P320; нативный <code>pvesr</code> без кластера недоступен</li>
         <li>Кластер: pve4 вне кластера; vmbr1 10.10.10.17, USB-NIC без линка</li>
         <li>Переезд в серверную и миграция ВМ 213 не выполнены</li>
       </ul>
@@ -239,7 +239,7 @@
         <li>Создано хранилище <code>reserve1c</code> (backup), тестовый бэкап 16,31 ГБ прошёл за 2 мин 40 с</li>
         <li>Восстановление из reserve1c проверено: VM 913, 160 ГБ, 12 мин; после проверки удалена</li>
         <li>Pre-move конфиг: <code>/root/pve4-pre-move-2026-12-04.tar.gz</code> + копия на <code>archives1c</code></li>
-        <li>Ежечасный job в <code>:30</code>, retention 12 hourly + 7 daily</li>
+        <li>Ежедневный job в <code>00:00</code>, retention 7 daily</li>
         <li>QEMU guest agent включён, VM 213 onboot=1, диски 80+80 ГБ; <code>vmbr1</code> исправлен на <code>enp40s0</code></li>
         <li>Свежий бэкап на reserve1c и archives1c</li>
       </ul>
@@ -330,7 +330,7 @@
     "Бэкап 04:00 на archives1c создаётся, восстановление проверено",
     "Первый x16 диагностирован — не работает",
     "GPU работает во втором x16; без GPU нет POST",
-    "Резервный NVMe Patriot P320 установлен, hourly-бэкап работает",
+    "Резервный NVMe Patriot P320 установлен, daily-бэкап работает",
     "Переезд в серверную — ожидает",
     "Кластер 4 узла / corosync 10.10.10.0/24 — НЕТ",
     "Миграция ВМ 213 и финальный откат — ожидают"
