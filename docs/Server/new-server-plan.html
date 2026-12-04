@@ -93,8 +93,8 @@
       <div class="sub">Ryzen 9 3900X + B450 Tomahawk Max · 64 ГБ DDR4 · XPG S70 Blade 512 ГБ · Proxmox VE 8.4</div>
     </div>
     <div class="meta">
-      <b>Версия:</b> 2.1 · 02.12.2026<br>
-      <b>Статус:</b> тестовый сервер работает; блокеры: первый x16, нет диска резерва<br>
+      <b>Версия:</b> 2.2 · 04.12.2026<br>
+      <b>Статус:</b> тестовый сервер готов к переезду; блокеры: первый x16, нет L2/кластера<br>
       <b>Источник:</b> docs/Server/new-server-plan.md · pve4
     </div>
   </div>
@@ -141,7 +141,7 @@
       </tr>
       <tr>
         <td class="num b">3</td>
-        <td class="b">Тест дома<br><span style="color:var(--mut);font-weight:400">1С, БД, портал, бэкапы, лицензии</span><br><span class="chip c-imp">85%</span></td>
+        <td class="b">Тест дома<br><span style="color:var(--mut);font-weight:400">1С, БД, портал, бэкапы, лицензии</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">4–6 ч<br><span style="color:var(--mut);font-size:11px">2 дня календарно</span></td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G1: вход, отчёты, 5 сеансов</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент поднимает сервисы, гоняет чек-лист, сравнивает конфигурации; ключ HASP — человек</span></td>
@@ -194,14 +194,14 @@
     <div class="bar"><span>0 · клон ВМ</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
     <div class="bar"><span>1 · железо</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
     <div class="bar"><span>2 · Proxmox</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
-    <div class="bar"><span>3 · тест дома</span><div class="track"><div class="fill g" style="width:85%"></div></div><span class="num">85%</span></div>
+    <div class="bar"><span>3 · тест дома</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
     <div class="bar"><span>4 · переезд</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
     <div class="bar"><span>5 · кластер</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
     <div class="bar"><span>6 · миграция</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
     <div class="bar"><span>7 · проверка</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
   </div>
 
-  <h2>Текущее состояние · 02.12.2026</h2>
+  <h2>Текущее состояние · 04.12.2026</h2>
   <div class="grid2">
     <div class="box">
       <h3>Сделано</h3>
@@ -211,6 +211,7 @@
         <li><b>64 ГБ</b> RAM (4×16), стабильно на <b>2133 MT/s</b>; XMP выключен</li>
         <li>1С, PostgreSQL, портал, кластер — работают; бэкап 04:00 на HDD <code>archives1c</code></li>
         <li>Диски: Patriot 45 121 ч PASS, HDD 18 906 ч, 0 переназначенных</li>
+        <li><b>Резерв:</b> Patriot P320 512 ГБ, ext4 <code>/mnt/reserve1c</code>; hourly-бэкап в <code>:30</code>, 12 hourly + 7 daily</li>
       </ul>
     </div>
     <div class="box">
@@ -218,16 +219,41 @@
       <ul>
         <li><b>Первый x16 не работает</b> — GPU только во втором; без GPU плата не проходит POST</li>
         <li>Второй x16: <b>PCIe 2.0 x2</b> (~1 ГБ/с), занят GPU — переходник NVMe туда не поставить</li>
-        <li><b>Нет диска резерва 1С</b>: HDD — бэкап, не горячий резерв</li>
-        <li>Кластер: нет L2 10.10.10.0/24, USB-NIC без линка</li>
+        <li><b>Резерв:</b> настроен hourly-бэкап на P320; нативный <code>pvesr</code> без кластера недоступен</li>
+        <li>Кластер: pve4 вне кластера; vmbr1 10.10.10.17, USB-NIC без линка</li>
         <li>Переезд в серверную и миграция ВМ 213 не выполнены</li>
       </ul>
     </div>
   </div>
 
   <div class="note">
-    <b>Ближайшие шаги:</b> RMA/ремонт первого x16 или JEYI x1 / SATA SSD для холодного резерва;
-    оставить XMP выключенным; подготовить второй NIC/сеть для кластера; после этого — переезд и миграция.
+    <b>Ближайшие шаги:</b> свежий бэкап на reserve1c и archives1c; выключить ВМ/хост; перевозка; на площадке — vmbr0/vmbr1, затем ввод в кластер и миграция. XMP оставить выключенным.
+  </div>
+
+  <h2>Подготовка к переезду · 04.12.2026</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Сделано</h3>
+      <ul>
+        <li>Резервный NVMe <b>Patriot P320 512 ГБ</b> отформатирован, смонтирован в <code>/mnt/reserve1c</code></li>
+        <li>Создано хранилище <code>reserve1c</code> (backup), тестовый бэкап 16,31 ГБ прошёл за 2 мин 40 с</li>
+        <li>Восстановление из reserve1c проверено: VM 913, 160 ГБ, 12 мин; после проверки удалена</li>
+        <li>Pre-move конфиг: <code>/root/pve4-pre-move-2026-12-04.tar.gz</code> + копия на <code>archives1c</code></li>
+        <li>Ежечасный job в <code>:30</code>, retention 12 hourly + 7 daily</li>
+        <li>QEMU guest agent включён, VM 213 onboot=1, диски 80+80 ГБ; <code>vmbr1</code> исправлен на <code>enp40s0</code></li>
+        <li>Свежий бэкап на reserve1c и archives1c</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Осталось перед выездом</h3>
+      <ul>
+        <li>Согласовать окно и IP площадки (mgmt + corosync)</li>
+        <li>Проверить кабель/линк vmbr1 (USB-NIC) и кластерный коммутатор</li>
+        <li>Сделать финальный бэкап и остановить ВМ 213</li>
+        <li>Промаркировать диски: XPG, P320, HDD archives1c</li>
+        <li>На площадке: сеть → проверка → ввод в кластер → миграция</li>
+      </ul>
+    </div>
   </div>
 
   <h2>Гейты контроля (что нельзя пропускать)</h2>
@@ -288,7 +314,7 @@
   <div id="chk"></div>
 
   <div class="foot">
-    <span>План переезда сервера 1С · v2.1 · 02.12.2026</span>
+    <span>План переезда сервера 1С · v2.2 · 04.12.2026</span>
     <span>Источники: new-server-plan.md · server-proposal «_финал»</span>
   </div>
 </div>
@@ -304,12 +330,12 @@
     "Бэкап 04:00 на archives1c создаётся, восстановление проверено",
     "Первый x16 диагностирован — не работает",
     "GPU работает во втором x16; без GPU нет POST",
-    "Второй диск под резерв 1С (NVMe/SATA) — НЕТ",
+    "Резервный NVMe Patriot P320 установлен, hourly-бэкап работает",
     "Переезд в серверную — ожидает",
     "Кластер 4 узла / corosync 10.10.10.0/24 — НЕТ",
     "Миграция ВМ 213 и финальный откат — ожидают"
   ];
-  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true};
+  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true};
   var box = document.getElementById("chk");
   var pf = document.getElementById("pf");
   var pn = document.getElementById("pn");
