@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перенос базы 1С — подробная инструкция</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111b2e; --panel2:#0e1728; --line:#27354d;
+    --text:#e7eefb; --muted:#9fb0ca; --accent:#7c9dff; --green:#34d399;
+    --yellow:#f5b942; --red:#fb7185; --violet:#b9a8ff; --mono:Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,#08101d,#0b1220 420px);color:var(--text);
+       font:15px/1.65 "Segoe UI",system-ui,Arial,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{max-width:1180px;margin:0 auto;padding:42px 28px 22px}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.7px;margin:0 0 10px}
+  h2{font-size:23px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);letter-spacing:-.3px}
+  h3{font-size:17px;margin:24px 0 8px;color:#dce7ff}
+  p{margin:8px 0}
+  .meta{color:var(--muted);font-size:14px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;
+         border:1px solid var(--line);background:#0d1728;color:var(--muted);margin-right:6px}
+  .badge.ok{border-color:#1f6b4d;background:#0d2a20;color:#7ef0bd}
+  .badge.warn{border-color:#7a5a16;background:#2a210d;color:#ffd479}
+  .badge.err{border-color:#7a2635;background:#2b0f16;color:#ff9aac}
+  nav{max-width:1180px;margin:0 auto;padding:0 28px 10px}
+  nav ol{columns:2;column-gap:34px;margin:0;padding-left:22px;color:var(--muted);font-size:14px}
+  nav li{margin:4px 0;break-inside:avoid}
+  main{max-width:1180px;margin:0 auto;padding:0 28px 70px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}nav ol{columns:1}}
+  .callout{border-left:4px solid var(--accent);background:#0f1a2e;padding:12px 16px;border-radius:10px;margin:14px 0}
+  .callout.warn{border-left-color:var(--yellow);background:#241d0d}
+  .callout.err{border-left-color:var(--red);background:#2a1118}
+  .callout.ok{border-left-color:var(--green);background:#0d241c}
+  .callout b{color:#fff}
+  code,pre{font-family:var(--mono)}
+  code{background:#0a1424;border:1px solid #1e2d45;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe0ff}
+  pre{background:#070f1c;border:1px solid #1e2d45;border-radius:12px;padding:14px 16px;overflow:auto;
+      font-size:13px;line-height:1.55;color:#cfe0ff}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+  th{background:#15233a;color:#dce7ff;font-weight:600}
+  tr:nth-child(even) td{background:#0e192b}
+  ul,ol{padding-left:24px}
+  li{margin:5px 0}
+  .small{font-size:13px;color:var(--muted)}
+  .nowrap{white-space:nowrap}
+  .kbd{font-family:var(--mono);font-size:12px;border:1px solid #3a4d6b;border-bottom-width:2px;
+       border-radius:6px;padding:1px 6px;background:#131f33;color:#dce7ff}
+  .step{display:flex;gap:12px;margin:12px 0}
+  .step .n{flex:0 0 30px;height:30px;border-radius:50%;background:#1b2b47;border:1px solid #3a4d6b;
+           display:flex;align-items:center;justify-content:center;font-weight:700;color:#cfe0ff}
+  .step .b{flex:1}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .node{border:1px solid #33507a;background:#10203a;border-radius:10px;padding:8px 11px;font-size:13px}
+  .arrow{color:var(--muted)}
+  .chk{display:flex;gap:9px;align-items:flex-start;margin:7px 0;font-size:14px}
+  .chk input{margin-top:4px;accent-color:var(--accent)}
+  .num{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  footer{max-width:1180px;margin:0 auto;padding:22px 28px 50px;color:var(--muted);font-size:13px;
+         border-top:1px solid var(--line)}
+  @media print{
+    body{background:#fff;color:#111;font-size:11pt}
+    header,main,nav,footer{max-width:none;padding-left:0;padding-right:0}
+    nav{display:none}
+    .card,.callout,pre,table{break-inside:avoid}
+    .card{border-color:#bbb;background:#fff}
+    th{background:#eee;color:#111}
+    tr:nth-child(even) td{background:#fafafa}
+    code{background:#f2f2f2;color:#111}
+    a{color:#111}
+    h2{page-break-after:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge ok">проверено на pve4 / VM 213</div>
+  <div class="badge">05.12.2026</div>
+  <div class="badge warn">v1.1 · 🚨 license-distribution</div>
+  <div class="badge">1C 8.3.27.2342</div>
+  <h1>🚚 Перенос базы 1С: подробная инструкция</h1>
+  <p class="meta">Последовательность, форматы файлов, публикация, лицензии, роли и типовые ошибки.
+  Инструкция написана по фактическому переносу базы <code>poster_bp2</code> на pve4.</p>
+  <div class="callout warn">
+    <b>Пароли не храните в этом файле.</b> Используйте менеджер паролей. Администратор кластера,
+    администратор информационной базы и пользователь портала — это разные учётные записи.
+  </div>
+</header>
+
+<nav>
+  <ol>
+    <li><a href="#formats">Форматы: .dt, .cf, .cfu</a></li>
+    <li><a href="#schema">Схема переноса</a></li>
+    <li><a href="#before">До начала</a></li>
+    <li><a href="#export">Выгрузка .dt</a></li>
+    <li><a href="#target">Целевая база</a></li>
+    <li><a href="#restore">Восстановление .dt</a></li>
+    <li><a href="#config">Конфигурация и ПРОФ</a></li>
+    <li><a href="#rights">Роли и виды клиентов</a></li>
+    <li><a href="#license-distribution">🚨 license-distribution</a></li>
+    <li><a href="#publish">Публикация и портал</a></li>
+    <li><a href="#licenses">🎫 Лицензии и сеансы</a></li>
+    <li><a href="#hasp">🔑 HASP-эмулятор</a></li>
+    <li><a href="#checks">Проверка</a></li>
+    <li><a href="#rollback">Откат</a></li>
+    <li><a href="#nuances">Нюансы и ошибки</a></li>
+    <li><a href="#checklists">Чек-листы</a></li>
+    <li><a href="#appendix">Команды</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="formats">1. 📦 Форматы файлов: что чем восстанавливается</h2>
+
+<table>
+  <thead><tr><th>Формат</th><th>Что содержит</th><th>Что делает</th><th>Когда использовать</th></tr></thead>
+  <tbody>
+    <tr><td><b>.dt</b></td><td>Конфигурация + данные + пользователи</td><td><b>Полностью заменяет</b> информационную базу</td><td>Перенос всей базы, восстановление из бэкапа</td></tr>
+    <tr><td><b>.cf</b></td><td>Только конфигурация</td><td>Заменяет конфигурацию, <b>данные сохраняются</b></td><td>Обновление/переход на ПРОФ, загрузка поставки</td></tr>
+    <tr><td><b>.cfu</b></td><td>Обновление конфигурации</td><td>Обновляет существующую конфигурацию</td><td>Только штатные обновления релизов</td></tr>
+    <tr><td><b>.cfe</b></td><td>Расширение</td><td>Добавляет расширение</td><td>Дополнительная функциональность</td></tr>
+  </tbody>
+</table>
+
+<div class="callout err">
+  <b>🚨 Главная путаница:</b> полный <code>.cf</code> нельзя загружать через
+  «Обновление конфигурации поставщика» — там ждут <code>.cfu</code>. Для полного <code>.cf</code>:
+  <code>Конфигурация → Загрузить конфигурацию из файла</code>.
+</div>
+
+<div class="callout warn">
+  <b>🚨 .dt — это не «только данные».</b> Он заменит конфигурацию, пользователей и настройки.
+  Если нужны только данные — используйте обмен/выгрузку данных, а не <code>.dt</code>.
+</div>
+
+<h2 id="schema">2. 🧭 Схема переноса</h2>
+
+<div class="card">
+  <div class="flow">
+    <span class="node">Старая база 1С</span><span class="arrow">→</span>
+    <span class="node">Выгрузка .dt</span><span class="arrow">→</span>
+    <span class="node">Новая ИБ в кластере</span><span class="arrow">→</span>
+    <span class="node">PostgreSQL</span><span class="arrow">→</span>
+    <span class="node">Восстановление .dt</span><span class="arrow">→</span>
+    <span class="node">Конфигурация / ПРОФ</span><span class="arrow">→</span>
+    <span class="node">Публикация Apache</span><span class="arrow">→</span>
+    <span class="node">Портал /WEB/</span>
+  </div>
+  <p class="small">Пользовательский путь WEB: браузер → nginx → портал Flask → Apache 1C → srv1cv8 → PostgreSQL.
+  Толстый клиент идёт напрямую на <code>srv1cv8:1541</code> и портал не использует.</p>
+</div>
+
+<h2 id="before">3. ✅ До начала: окно, бэкапы, доступы</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Обязательно</h3>
+    <ul>
+      <li>Согласовать окно и предупредить пользователей.</li>
+      <li>Сделать <b>свежий .dt</b> исходной базы и проверить размер.</li>
+      <li>Проверить свободное место: под .dt, временные файлы и новую БД.</li>
+      <li>Проверить лицензии/HASP и версию платформы.</li>
+      <li>Знать администратора кластера и администратора ИБ — это разные роли.</li>
+      <li>Зафиксировать текущие URL, имена ИБ, БД, публикации.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Не делать</h3>
+    <ul>
+      <li>Не удалять старую ИБ до проверки новой.</li>
+      <li>Не переименовывать БД в PostgreSQL вручную.</li>
+      <li>Не загружать <code>.cfu</code> базовой вместо полного <code>.cf</code> ПРОФ.</li>
+      <li>Не менять пароль роли PostgreSQL без обновления настроек кластера.</li>
+      <li>Не хранить пароли в этой инструкции и в репозитории.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Что зафиксировать в таблице</h3>
+  <table>
+    <thead><tr><th>Параметр</th><th>Пример</th></tr></thead>
+    <tbody>
+      <tr><td>Сервер 1С</td><td><code>192.168.0.5:1541</code></td></tr>
+      <tr><td>Кластер</td><td><code>maincluster</code></td></tr>
+      <tr><td>Имя ИБ в кластере</td><td><code>poster_bp2</code></td></tr>
+      <tr><td>Имя БД PostgreSQL</td><td><code>poster_bp2</code></td></tr>
+      <tr><td>Владелец БД</td><td><code>usr_poster_bp2</code></td></tr>
+      <tr><td>Публикация</td><td><code>/WEB/poster_bp2/</code></td></tr>
+      <tr><td>Портал, slug</td><td><code>poster_bp2</code></td></tr>
+    </tbody>
+  </table>
+  <p class="small">Имена в кластере, PostgreSQL, портале, <code>default.vrd</code> и URL должны быть согласованы.</p>
+</div>
+
+<h2 id="export">4. 💾 Выгрузка .dt с исходной базы</h2>
+
+<div class="step"><div class="n">1</div><div class="b">
+  <b>Остановить пользователей.</b> Попросить закрыть 1С; при необходимости завершить сеансы через
+  кластер/портал. Не выгружать «на живую» без необходимости.
+</div></div>
+
+<div class="step"><div class="n">2</div><div class="b">
+  <b>Выгрузить .dt.</b> В Конфигураторе: <code>Администрирование → Сохранить информационную базу</code>.
+  Либо командой:
+  <pre>1cv8 DESIGNER /DumpIB "D:\backup\base.dt" \
+  /S"server:1541/base_name" /N"admin" /P"password" \
+  /DisableStartupDialogs /DisableStartupMessages /Out"D:\backup\dump.log"</pre>
+</div></div>
+
+<div class="step"><div class="n">3</div><div class="b">
+  <b>Проверить файл.</b> Размер должен быть ненулевым и сопоставимым с базой.
+  Для примера в этом переносе: <b>1,57 ГБ</b>, база после восстановления — <b>3,6 ГБ</b>.
+</div></div>
+
+<div class="callout">
+  <b>Если .dt уже есть</b> — не выгружайте повторно. Сначала проверьте, что файл открывается/восстанавливается
+  в тестовую базу.
+</div>
+
+<h2 id="target">5. 🗂️ Целевая база: новая или существующая</h2>
+
+<div class="callout warn">
+  <b>🚨 Не боритесь со старой пустой базой, если её нельзя удалить.</b> Если кластерный администратор
+  не имеет прав на старую ИБ, создайте новую с другим именем (<code>poster_bp2</code>), восстановите
+  в неё данные и переключите публикацию. Старую оставьте пустой до выдачи прав.
+</div>
+
+<h3>5.1. Если создаёте новую ИБ</h3>
+<ol>
+  <li>Создать роль и пустую PostgreSQL-БД с владельцем.</li>
+  <li>Создать ИБ в кластере (RAC/консоль) с типом PostgreSQL и <code>--create-database</code>.</li>
+  <li>Не создавать пустую БД вручную «под 1С» без инициализации — 1С скажет
+  «DATABASE не пригоден для использования».</li>
+  <li>Восстановить <code>.dt</code> (раздел 6).</li>
+</ol>
+
+<h3>5.2. Если используете существующую ИБ</h3>
+<ul>
+  <li>Убедиться, что в ней нет активных сеансов.</li>
+  <li>Сделать резервную копию.</li>
+  <li>Восстановление <code>.dt</code> заменит конфигурацию и данные.</li>
+</ul>
+
+<h3>5.3. Согласование имён</h3>
+<table>
+  <thead><tr><th>Где</th><th>Что должно совпадать</th></tr></thead>
+  <tbody>
+    <tr><td>Кластер 1С</td><td>Имя ИБ, например <code>poster_bp2</code></td></tr>
+    <tr><td>PostgreSQL</td><td>Имя БД и владелец</td></tr>
+    <tr><td>Публикация</td><td><code>base="/WEB/poster_bp2"</code>, <code>ib="Srvr=host;Ref=poster_bp2;"</code></td></tr>
+    <tr><td>Портал</td><td><code>slug</code>, <code>db_name</code>, <code>ib_name</code>, <code>url_path</code></td></tr>
+    <tr><td>URL</td><td><code>/WEB/poster_bp2/</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="restore">6. 🚨 Восстановление .dt</h2>
+
+<h3>6.1. Способ A — через Конфигуратор (рекомендуется, если есть права)</h3>
+<ol>
+  <li>Открыть нужную ИБ в <b>Конфигураторе</b>.</li>
+  <li><code>Администрирование → Загрузить информационную базу</code>.</li>
+  <li>Выбрать <code>.dt</code>, подтвердить замену.</li>
+  <li>Дождаться завершения, закрыть Конфигуратор.</li>
+  <li>Запустить 1С:Предприятие, проверить пользователей и данные.</li>
+</ol>
+
+<h3>6.2. Способ B — командой 1cv8</h3>
+<pre>1cv8 DESIGNER /RestoreIB "D:\backup\base.dt" \
+  /S"server:1541/base_name" /N"admin" /P"password" \
+  /DisableStartupDialogs /DisableStartupMessages /Out"D:\backup\restore.log"</pre>
+<p class="small"><code>/N</code> и <code>/P</code> — пользователь ИБ с правами администратора.
+Для пустой новой ИБ может не требоваться.</p>
+
+<h3>6.3. Способ C — ibcmd напрямую в PostgreSQL</h3>
+<div class="callout warn">
+  Применять, когда обычное восстановление блокируется правами/сеансами, и только на новой/пустой ИБ.
+  Обязателен бэкап. Команда пишет в БД напрямую.
+</div>
+<pre>/opt/1cv8/x86_64/8.3.27.2342/ibcmd infobase restore \
+  --dbms=PostgreSQL --db-server="localhost port=5432" \
+  --db-name=poster_bp2 --db-user=usr_poster_bp2 --db-pwd='***' \
+  --force /tmp/base.dt</pre>
+<ul>
+  <li><code>--force</code> завершает сеансы.</li>
+  <li>После прямого восстановления <b>перезапустить <code>srv1cv8</code></b>, чтобы сервер перечитал БД.</li>
+  <li>Не выполнять на работающей базе без окна и бэкапа.</li>
+</ul>
+
+<h3>6.4. Признаки успешного восстановления</h3>
+<pre>-- PostgreSQL
+select count(*) from config;          -- не 0
+select name, admrole from v8users;    -- пользователи на месте
+select pg_size_pretty(pg_database_size('poster_bp2'));</pre>
+<p>В примере: <b>77 242</b> записи конфигурации, <b>3,6 ГБ</b>, 10 пользователей.</p>
+
+<h2 id="config">7. 🧩 Конфигурация, обновление и переход на ПРОФ</h2>
+
+<h3>7.1. Что чем делать</h3>
+<table>
+  <thead><tr><th>Задача</th><th>Файл</th><th>Меню</th></tr></thead>
+  <tbody>
+    <tr><td>Полная замена конфигурации</td><td><b>.cf</b></td><td><code>Конфигурация → Загрузить конфигурацию из файла</code></td></tr>
+    <tr><td>Обновление релиза</td><td><b>.cfu</b></td><td><code>Конфигурация → Обновление конфигурации поставщика</code></td></tr>
+    <tr><td>Переход базовая → ПРОФ</td><td><b>.cf ПРОФ</b></td><td>Загрузить конфигурацию из файла</td></tr>
+  </tbody>
+</table>
+
+<div class="callout err">
+  <b>Ошибка «Файл не содержит доступных обновлений»</b> при загрузке <code>.cf</code> означает,
+  что вы зашли в «Обновление конфигурации поставщика». Это меню для <code>.cfu</code>.
+</div>
+
+<h3>7.2. Базовая → ПРОФ</h3>
+<ul>
+  <li>Нужен <b>полный .cf ПРОФ</b>, версия <b>не ниже текущей</b> (например, 3.0.210.11 → 3.0.213.17).</li>
+  <li><code>.cfu</code> базовой не превращает базу в ПРОФ.</li>
+  <li>Полный <code>.cf</code> ПРОФ загружается в текущую базу; данные сохраняются.</li>
+  <li>Нужна <b>лицензия/переход на ПРОФ</b>; файл конфигурации её не заменяет.</li>
+  <li>Проверить совместимость релиза с платформой (8.3.27.2342).</li>
+</ul>
+
+<h3>7.3. После загрузки .cf</h3>
+<ol>
+  <li><code>Конфигурация → Обновить конфигурацию базы данных</code> (F7).</li>
+  <li>Проверить <code>О программе</code>: не должно быть «(базовая)».</li>
+  <li>Проверить роли и вход.</li>
+</ol>
+
+<h2 id="rights">8. 🔑 Роли и виды клиентов — ключевой нюанс</h2>
+
+<div class="callout warn">
+  <b>🔑 «Только для чтения»</b> в заголовке роли — это не права пользователя, а
+  <b>поддержка конфигурации</b>. Чтобы менять роли, сначала включите редактируемость.
+</div>
+
+<h3>8.1. Включить редактируемость</h3>
+<ol>
+  <li><code>Конфигурация → Поддержка → Настройка поддержки</code>.</li>
+  <li>Включить возможность изменения / «Объект поставщика редактируется».</li>
+  <li>Открыть <code>Общие → Роли</code>.</li>
+</ol>
+
+<h3>8.2. Включить виды клиентов</h3>
+<p>Для нужных ролей (например, <code>АдминистраторСистемы</code>, <code>ПолныеПрава</code>,
+роли пользователей) на вкладке <b>Права</b> включить:</p>
+<ul>
+  <li><b>Толстый клиент</b> — для обычного клиента;</li>
+  <li><b>Тонкий клиент</b> — для тонкого/WEB;</li>
+  <li><b>Веб-клиент</b> — обязательно для браузера.</li>
+</ul>
+<p>Затем <code>Конфигурация → Обновить конфигурацию базы данных</code> и завершить сеансы.</p>
+
+<div class="callout">
+  <b>Симптом:</b> толстый клиент входит, WEB — нет, ошибка «Нет прав для запуска для заданного вида клиента».
+  Это почти всегда выключен <b>Веб-клиент</b> у роли, а не лицензия.
+</div>
+
+<h3>8.3. Шаблон для будущих переносов</h3>
+<ol>
+  <li>Один раз включить роли/виды клиентов.</li>
+  <li>Обновить конфигурацию БД.</li>
+  <li>Проверить WEB.</li>
+  <li>Сохранить <code>.dt</code> как шаблон, например <code>1Cv8_template_web.dt</code>.</li>
+  <li>Дальше переносить шаблон — права уже внутри.</li>
+</ol>
+<p class="small">Это избавляет от повторной правки ролей при каждом переносе. Обновление на ПРОФ
+не гарантирует автоматическое включение видов клиентов — проверяйте после обновления.</p>
+
+<h2 id="license-distribution">8.4 🚨 Почему одна ИБ не пускает: license-distribution</h2>
+
+<div class="callout err">
+  <b>🚨 Симптом:</b> <code>dgek-db</code> и <code>goncharov2026</code> входят и в толстом, и в WEB,
+  а <code>poster_bp2</code> — нет, хотя HASP, роли и пользователи уже проверены.
+  Внешний nginx показывает «Портал временно недоступен», а в 1С это 500 на <code>/e1cib/login</code>.
+</div>
+
+<p>Причина — свойство <b>информационной базы</b> в кластере, а не роль, не пользователь и не HASP:</p>
+
+<table>
+  <thead><tr><th>ИБ</th><th>license-distribution</th><th>Результат</th></tr></thead>
+  <tbody>
+    <tr><td><code>dgek_db</code>, <code>goncharov2026</code></td><td><b>allow</b></td><td>✅ входят</td></tr>
+    <tr><td><code>poster_bp2</code></td><td><b>deny</b></td><td>❌ сервер не выдаёт лицензию</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn">
+  <b>⚙️ Как проверить</b> (нужен администратор ИБ, например <code>Администратор</code> с пустым паролем):
+<pre>rac 127.0.0.1:1545 infobase info   --infobase=&lt;UUID-ИБ&gt; --infobase-user="Администратор"</pre>
+  В выводе ищите строку:
+<pre>license-distribution : deny</pre>
+</div>
+
+<div class="callout ok">
+  <b>✅ Как исправить</b> — переключить на <code>allow</code>, перезапуск 1С не нужен:
+<pre>rac 127.0.0.1:1545 infobase update   --infobase=&lt;UUID-ИБ&gt;   --license-distribution=allow   --infobase-user="Администратор"</pre>
+  Затем повторить <code>infobase info</code> — должно быть <code>allow</code>.
+</div>
+
+<p class="small">Если <code>info</code> отвечает «Недостаточно прав пользователя на информационную базу» —
+попробуйте администратора ИБ с пустым паролем или другого администратора ИБ, а не только кластерного.</p>
+
+<h2 id="publish">9. 🌐 Публикация и портал</h2>
+
+<h3>9.1. Согласованность имён</h3>
+<table>
+  <thead><tr><th>Объект</th><th>Пример</th></tr></thead>
+  <tbody>
+    <tr><td>ИБ в кластере</td><td><code>poster_bp2</code></td></tr>
+    <tr><td>БД PostgreSQL</td><td><code>poster_bp2</code></td></tr>
+    <tr><td>URL публикации</td><td><code>/WEB/poster_bp2/</code></td></tr>
+    <tr><td>default.vrd</td><td><code>base="/WEB/poster_bp2"</code>, <code>ib="Srvr=host;Ref=poster_bp2;"</code></td></tr>
+    <tr><td>Портал</td><td><code>slug=poster_bp2</code>, <code>db_name=poster_bp2</code>, <code>ib_name=poster_bp2</code></td></tr>
+  </tbody>
+</table>
+
+<h3>9.2. Публикация</h3>
+<pre>/usr/local/bin/1c-republish-base poster_bp2 poster_bp2</pre>
+<ul>
+  <li>Создаёт <code>/var/www/1c/poster_bp2/default.vrd</code>;</li>
+  <li>Создаёт <code>/etc/apache2/1c-publications/1c-poster_bp2-web.conf</code>;</li>
+  <li>Проверяет Apache и перезагружает его.</li>
+</ul>
+
+<h3>9.3. Очистка старой публикации</h3>
+<pre>rm -f /etc/apache2/1c-publications/1c-poster_bp-web.conf
+rm -rf /var/www/1c/poster_bp
+apache2ctl configtest &amp;&amp; systemctl reload apache2</pre>
+
+<h3>9.4. Портал</h3>
+<ul>
+  <li>В таблице <code>bases</code>: <code>slug</code>, <code>db_name</code>, <code>ib_name</code>, <code>url_path</code>.</li>
+  <li>В таблице <code>access</code>: доступ пользователя к <code>base_id</code>.</li>
+  <li>После изменений пересобрать <code>settings.json</code> (bases) и проверить вход.</li>
+</ul>
+
+<h3>9.5. Статусы HTTP</h3>
+<table>
+  <thead><tr><th>Код</th><th>Что значит</th></tr></thead>
+  <tbody>
+    <tr><td><b>302</b> на <code>/login?next=/WEB/...</code></td><td>Нормально: портал требует вход</td></tr>
+    <tr><td><b>200</b></td><td>Страница/вход доступны</td></tr>
+    <tr><td><b>500</b> на <code>/e1cib/login</code></td><td>Ошибка 1С: права/клиент/конфигурация; смотреть Apache/1С</td></tr>
+    <tr><td>Страница «Портал временно недоступен»</td><td>Часто fallback внешнего nginx на 502/500, а не «техперерыв» портала</td></tr>
+  </tbody>
+</table>
+
+<h2 id="licenses">10. 🎫 Лицензии и сеансы</h2>
+
+<h3 id="hasp">10.1 🔑 HASP-эмулятор: что проверять</h3>
+
+<div class="callout warn">
+  <b>🔑 Если одна база входит, а другая нет</b> — сначала смотрите
+  <a href="#license-distribution"><code>license-distribution</code></a>. Это не HASP.
+</div>
+
+<table>
+  <thead><tr><th>Компонент</th><th>Ожидаемо</th></tr></thead>
+  <tbody>
+    <tr><td><code>usbhaspd</code></td><td>active, виртуальные HASP-устройства</td></tr>
+    <tr><td><code>aksusbd</code></td><td>active</td></tr>
+    <tr><td><code>hasplm</code></td><td>active; в <code>access.log</code> — <code>Loaded N licenses</code></td></tr>
+    <tr><td><code>haspd</code> (legacy)</td><td>❌ disabled — иначе перехватывает <code>aksusbd</code></td></tr>
+  </tbody>
+</table>
+
+<pre># порядок запуска
+systemctl stop srv1cv8
+systemctl stop hasplm
+systemctl stop aksusbd
+systemctl stop usbhaspd
+systemctl start usbhaspd
+systemctl start aksusbd
+systemctl start hasplm
+systemctl start srv1cv8
+
+# проверка
+tail -30 /var/hasplm/access.log
+grep -i 'Loaded .* licenses' /var/hasplm/access.log | tail -3
+1c-licenses</pre>
+
+<div class="callout err">
+  <b>🚨 Неисправный/фантомный ключ</b> вида <code>HASP HL 990364755 does not contain configuration information</code>
+  нужно убрать из эмулятора/логов; активных файлов с таким SN быть не должно.
+  Очистить лог можно после бэкапа:
+  <code>truncate -s 0 /var/hasplm/error.log</code>.
+</div>
+
+<div class="callout">
+  <b>📌 Если <code>1c-licenses</code> показывает 101, а реально работает только один клиент</b> —
+  проверяйте не только HASP, но и <code>license-distribution</code> у конкретной ИБ.
+</div>
+
+
+
+<div class="grid2">
+  <div class="card">
+    <h3>Проверки</h3>
+    <ul>
+      <li><code>1c-licenses</code> — занято/всего/сетевых/локальных;</li>
+      <li><code>rac</code> — активные сеансы и приложения;</li>
+      <li>HASP-ключи: сетевые и локальные;</li>
+      <li>для WEB — серверная лицензия, не клиентская.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Типичные ошибки</h3>
+    <ul>
+      <li><b>Нет прав на вид клиента</b> — роли, не HASP;</li>
+      <li><b>Локальный клиент не видит лицензию</b> — нормально для сервера;</li>
+      <li><b>Все места заняты</b> — завершить сеансы;</li>
+      <li><b>WEB ищет локальную лицензию</b> — проверить публикацию/сервер, но сначала роли.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="checks">11. ✅ Проверка после переноса</h2>
+
+<table>
+  <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
+  <tbody>
+    <tr><td>ИБ в кластере</td><td>видна, нужное имя</td></tr>
+    <tr><td>Сеансы</td><td>старые завершены, новых ошибок нет</td></tr>
+    <tr><td><code>config</code> в PostgreSQL</td><td>не 0</td></tr>
+    <tr><td>Пользователи</td><td>нужные, администратор есть</td></tr>
+    <tr><td><code>/WEB/&lt;slug&gt;/</code></td><td>302 на вход портала / 200 после входа</td></tr>
+    <tr><td><code>license-distribution</code></td><td><b>allow</b> для этой ИБ</td></tr>
+    <tr><td>Толстый клиент</td><td>вход и данные</td></tr>
+    <tr><td>Веб-клиент</td><td>вход и данные</td></tr>
+    <tr><td>1С-сервисы</td><td><code>srv1cv8</code>, <code>ras</code>, <code>apache2</code>, <code>1c-portal</code> active</td></tr>
+  </tbody>
+</table>
+
+<h2 id="rollback">12. ↩️ Откат</h2>
+<ol>
+  <li>Не удалять старую ИБ/БД/публикацию до проверки новой.</li>
+  <li>При ошибке — вернуть старую публикацию и <code>default.vrd</code>.</li>
+  <li>В портале вернуть <code>slug/db_name/ib_name/url_path</code>.</li>
+  <li>Только после успешной проверки удалять старые объекты.</li>
+</ol>
+<div class="callout warn">
+  Если старую ИБ нельзя удалить из-за прав кластера — оставьте её пустой и не используйте.
+  Не удаляйте PostgreSQL-БД, пока в кластере висит регистрация ИБ.
+</div>
+
+<h2 id="nuances">13. ⚠️ Нюансы и типовые ошибки</h2>
+
+<table>
+  <thead><tr><th>Симптом</th><th>Причина</th><th>Решение</th></tr></thead>
+  <tbody>
+    <tr><td>«Файл не содержит доступных обновлений» при <code>.cf</code></td><td>Загружают в «Обновление поставщика»</td><td><code>Конфигурация → Загрузить конфигурацию из файла</code></td></tr>
+    <tr><td>«Нет прав для запуска… клиента»</td><td>У роли выключен вид клиента</td><td>Включить Толстый/Тонкий/Веб-клиент</td></tr>
+    <tr><td>Роль «[Только для чтения]»</td><td>Конфигурация на поддержке</td><td>Настройка поддержки → разрешить изменение</td></tr>
+    <tr><td>Толстый работает, WEB нет</td><td>У роли выключен Веб-клиент</td><td>Включить Веб-клиент, обновить БД</td></tr>
+    <tr><td>«Недостаточно прав пользователя на ИБ»</td><td>Кластерный админ не имеет прав на эту ИБ</td><td>Создать новую ИБ / выдать права / не удалять старую</td></tr>
+    <tr><td>«DATABASE не пригоден»</td><td>Пустая PostgreSQL-БД без инициализации 1С</td><td>Создавать ИБ с <code>--create-database</code> или восстанавливать .dt</td></tr>
+    <tr><td>Одна ИБ не входит, другие входят</td><td><code>license-distribution=deny</code> у этой ИБ</td><td><code>infobase update --license-distribution=allow</code></td></tr>
+    <tr><td>Портал «временно недоступен»</td><td>Внешний nginx отдаёт fallback на 500/502</td><td>Смотреть Apache/1С логи, а не только портал</td></tr>
+    <tr><td>После прямого <code>ibcmd restore</code> странные ошибки</td><td>1С-сервер не перечитал БД</td><td>Перезапустить <code>srv1cv8</code></td></tr>
+    <tr><td>Пользователь портала не входит в 1С</td><td>Портал и ИБ — разные пользователи</td><td>Создать пользователя ИБ или использовать администратора ИБ</td></tr>
+  </tbody>
+</table>
+
+<h2 id="checklists">14. 📋 Чек-листы</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Перед переносом</h3>
+    <label class="chk"><input type="checkbox"> Согласовано окно</label>
+    <label class="chk"><input type="checkbox"> Сделан свежий .dt и проверен размер</label>
+    <label class="chk"><input type="checkbox"> Достаточно места на диске</label>
+    <label class="chk"><input type="checkbox"> Известны администратор кластера и ИБ</label>
+    <label class="chk"><input type="checkbox"> Зафиксированы имена ИБ/БД/URL</label>
+    <label class="chk"><input type="checkbox"> Проверены лицензии HASP</label>
+    <label class="chk"><input type="checkbox"> 🚨 Проверить <code>license-distribution</code> новой ИБ</label>
+    <label class="chk"><input type="checkbox"> Пользователи предупреждены</label>
+  </div>
+  <div class="card">
+    <h3>После переноса</h3>
+    <label class="chk"><input type="checkbox"> Восстановление завершено без ошибок</label>
+    <label class="chk"><input type="checkbox"> <code>config</code> не 0, данные на месте</label>
+    <label class="chk"><input type="checkbox"> Пользователи/администратор есть</label>
+    <label class="chk"><input type="checkbox"> Роли: Толстый/Тонкий/Веб-клиент</label>
+    <label class="chk"><input type="checkbox"> Публикация и URL совпадают</label>
+    <label class="chk"><input type="checkbox"> <code>license-distribution=allow</code></label>
+    <label class="chk"><input type="checkbox"> Толстый и WEB входят</label>
+    <label class="chk"><input type="checkbox"> Старая база оставлена до проверки</label>
+  </div>
+</div>
+
+<h2 id="appendix">15. 🛠️ Приложение: команды</h2>
+
+<h3>15.1. Полезные проверки</h3>
+<pre># сервисы
+systemctl is-active srv1cv8 ras apache2 1c-portal
+
+# лицензии
+1c-licenses
+
+# публикация
+curl -I http://127.0.0.1/WEB/poster_bp2/
+cat /var/www/1c/poster_bp2/default.vrd
+
+# PostgreSQL
+psql -d poster_bp2 -c "select count(*) from config;"
+psql -d poster_bp2 -c "select name, admrole from v8users;"
+
+# размер БД
+psql -d poster_bp2 -c "select pg_size_pretty(pg_database_size('poster_bp2'));"</pre>
+
+<h3>15.2. Восстановление .dt командой</h3>
+<pre>1cv8 DESIGNER /RestoreIB "/path/base.dt" \
+  /S"192.168.0.5:1541/poster_bp2" \
+  /N"admin" /P"password" \
+  /DisableStartupDialogs /DisableStartupMessages \
+  /Out"/tmp/restore.log"</pre>
+
+<h3>15.3. Прямое восстановление ibcmd</h3>
+<pre>/opt/1cv8/x86_64/8.3.27.2342/ibcmd infobase restore \
+  --dbms=PostgreSQL --db-server="localhost port=5432" \
+  --db-name=poster_bp2 --db-user=usr_poster_bp2 --db-pwd='***' \
+  --force /tmp/base.dt</pre>
+
+<h3>15.4. 🚨 license-distribution</h3>
+<pre># проверить
+rac 127.0.0.1:1545 infobase info \
+  --infobase=&lt;UUID-ИБ&gt; --infobase-user="Администратор"
+
+# включить выдачу лицензий
+rac 127.0.0.1:1545 infobase update \
+  --infobase=&lt;UUID-ИБ&gt; \
+  --license-distribution=allow \
+  --infobase-user="Администратор"</pre>
+
+<h3>15.5. Публикация</h3>
+<pre>/usr/local/bin/1c-republish-base poster_bp2 poster_bp2
+apache2ctl configtest &amp;&amp; systemctl reload apache2</pre>
+
+<div class="callout ok">
+  <b>Кратко:</b> выгрузить .dt → создать новую ИБ при необходимости → восстановить .dt →
+  проверить config/пользователей → настроить роли → опубликовать под новым именем →
+  проверить толстый и WEB → только потом удалять старое.
+</div>
+
+</main>
+
+<footer>
+  Инструкция: перенос базы 1С · версия 1.1 · 05.12.2026.
+  Проверено на pve4 / VM 213 (1C 8.3.27.2342, PostgreSQL, Apache, портал).
+  Пароли и ключи в документе не хранятся.
+</footer>
+
+</body>
+</html>

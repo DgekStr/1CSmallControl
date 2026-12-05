@@ -737,3 +737,17 @@ input,select,textarea{font-size:calc(13px*var(--fs))}
   .logout-button span { display: none; }
   .logout-button { padding: 8px; }
 }
+
+
+/* Фильтры на вкладке «Доступы» */
+.access-filters{display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,1fr) minmax(170px,1fr) auto;gap:12px;align-items:end;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:14px 16px;margin:0 0 16px}
+.access-filters .field{font-size:10px;gap:5px;margin:0}
+.access-filters input,.access-filters select{min-height:34px;height:34px;padding:5px 9px;font-size:11px}
+.access-filters input::placeholder{font-size:10px}
+.access-filter-actions{display:flex;align-items:center;gap:10px;padding-bottom:1px;white-space:nowrap}
+.access-filter-count{font-size:10px;color:var(--muted)}
+.access-card-org{font-size:10px;color:var(--muted);margin-left:2px}
+.access-card-org:before{content:'·';margin-right:6px;color:var(--border)}
+#access-no-results{margin:0 0 16px}
+@media(max-width:980px){.access-filters{grid-template-columns:1fr 1fr}.access-filter-actions{grid-column:1/-1;justify-content:space-between}}
+@media(max-width:560px){.access-filters{grid-template-columns:1fr}}

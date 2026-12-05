@@ -7,6 +7,20 @@
   <link rel="icon" href="{{ asset('brand.png') }}">
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <link rel="stylesheet" href="{{ asset('portal.css') }}">
+    <style>
+    /* Фильтры на вкладке «Доступы» */
+    .access-filters{display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,1fr) minmax(170px,1fr) auto;gap:12px;align-items:end;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:14px 16px;margin:0 0 16px}
+    .access-filters .field{font-size:10px;gap:5px;margin:0}
+    .access-filters input,.access-filters select{min-height:34px;height:34px;padding:5px 9px;font-size:11px}
+    .access-filters input::placeholder{font-size:10px}
+    .access-filter-actions{display:flex;align-items:center;gap:10px;padding-bottom:1px;white-space:nowrap}
+    .access-filter-count{font-size:10px;color:var(--muted)}
+    .access-card-org{font-size:10px;color:var(--muted);margin-left:2px}
+    .access-card-org:before{content:'·';margin-right:6px;color:var(--border)}
+    #access-no-results{margin:0 0 16px}
+    @media(max-width:980px){.access-filters{grid-template-columns:1fr 1fr}.access-filter-actions{grid-column:1/-1;justify-content:space-between}}
+    @media(max-width:560px){.access-filters{grid-template-columns:1fr}}
+    </style>
     <script>try{var m=localStorage.getItem('portal-theme')||'auto';document.documentElement.dataset.theme=(m==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m);}catch(e){}</script>
   <script src="{{ asset('theme.js') }}" defer></script>
   <script src="{{ asset('vendor/lucide.js') }}" defer></script>
@@ -254,19 +268,47 @@
         </div>
       </div>
       {% endif %}
+      <div class="access-filters" id="access-filters">
+        <label class="field">Имя пользователя
+          <input type="search" id="access-filter-user" placeholder="ФИО или логин" autocomplete="off">
+        </label>
+        <label class="field">База
+          <select id="access-filter-base">
+            <option value="">Все базы</option>
+            {% for b in bases %}
+            <option value="{{ b.id }}">{{ b.title }}{% if b.slug %} · {{ b.slug }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">Организация
+          <input type="search" id="access-filter-org" list="access-org-list" placeholder="Название организации" autocomplete="off">
+          <datalist id="access-org-list"></datalist>
+        </label>
+        <div class="access-filter-actions">
+          <button class="button" type="button" id="access-filter-clear"><i data-lucide="filter-x"></i>Сбросить</button>
+          <span class="access-filter-count" id="access-filter-count">Клиентов: {{ users|selectattr('role', 'equalto', 'client')|list|length }}</span>
+        </div>
+      </div>
+      <div class="empty-state" id="access-no-results" hidden>
+        <i data-lucide="search-x"></i>
+        <strong>Ничего не найдено</strong>
+        <span>Измените имя пользователя, базу или организацию.</span>
+      </div>
+
       {% for u in users if u.role == 'client' %}
-      <form method="post" action="{{ url_for('access_save') }}" class="access-card">
+      <form method="post" action="{{ url_for('access_save') }}" class="access-card" data-access-card data-user="{{ ((u.username or '') ~ ' ' ~ (u.full_name or ''))|lower }}" data-org="{{ (u.organization or '')|lower }}" data-org-label="{{ u.organization or '' }}">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="user_id" value="{{ u.id }}">
         <div class="access-card-head">
           <strong>{{ u.full_name or u.username }}</strong>
           <span class="mono muted">{{ u.username }}</span>
+          <span class="access-card-org">{{ u.organization or 'Организация не указана' }}</span>
           {% if not u.is_active %}<span class="badge error">заблокирован</span>{% endif %}
           <span class="badge neutral" title="Клиент видит только свои базы; админка портала (панель сервиса) ему недоступна">без доступа к панели сервиса</span>
         </div>
         <div class="access-list">
           {% for b in bases %}
-          <label class="check-label access-item"><input type="checkbox" name="base_id" value="{{ b.id }}" {% if (u.id, b.id) in links %}checked{% endif %}>
+          <label class="check-label access-item" data-base="{{ b.id }}" data-org="{{ (b.organization or '')|lower }}" data-org-label="{{ b.organization or '' }}"><input type="checkbox" name="base_id" value="{{ b.id }}" {% if (u.id, b.id) in links %}checked{% endif %}>
             <span class="access-item-body">
               <span class="access-item-title">{{ b.title }} <span class="mono muted">{{ b.slug }}</span></span>
               {% if b.organization %}<span class="access-item-org">{{ b.organization }}</span>{% endif %}
@@ -277,6 +319,93 @@
         <button class="button primary" type="submit"><i data-lucide="save"></i>Сохранить</button>
       </form>
       {% endfor %}
+      <script>
+      (function () {
+        var panel = document.getElementById('access-filters');
+        if (!panel) return;
+        var userFilter = document.getElementById('access-filter-user');
+        var baseFilter = document.getElementById('access-filter-base');
+        var orgFilter = document.getElementById('access-filter-org');
+        var clear = document.getElementById('access-filter-clear');
+        var count = document.getElementById('access-filter-count');
+        var noResults = document.getElementById('access-no-results');
+        var cards = Array.prototype.slice.call(document.querySelectorAll('[data-access-card]'));
+        var total = cards.length;
+        var orgList = document.getElementById('access-org-list');
+
+        // Собираем организации из клиентов и баз для подсказки.
+        var seen = {};
+        cards.forEach(function (card) {
+          var org = (card.getAttribute('data-org-label') || card.getAttribute('data-org') || '').trim();
+          if (!org || seen[org]) return;
+          seen[org] = true;
+          var opt = document.createElement('option');
+          opt.value = org;
+          orgList.appendChild(opt);
+        });
+        document.querySelectorAll('.access-item[data-org]').forEach(function (item) {
+          var org = (item.getAttribute('data-org-label') || item.getAttribute('data-org') || '').trim();
+          if (!org || seen[org]) return;
+          seen[org] = true;
+          var opt = document.createElement('option');
+          opt.value = org;
+          orgList.appendChild(opt);
+        });
+
+        function norm(v) { return (v || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+        function apply() {
+          var q = norm(userFilter.value);
+          var bid = baseFilter.value;
+          var o = norm(orgFilter.value);
+          var shownUsers = 0;
+          var shownBases = 0;
+
+          cards.forEach(function (card) {
+            var cardUser = norm(card.getAttribute('data-user'));
+            var cardOrg = norm(card.getAttribute('data-org'));
+            var items = Array.prototype.slice.call(card.querySelectorAll('.access-item'));
+            var visibleItems = 0;
+
+            items.forEach(function (item) {
+              var itemBase = item.getAttribute('data-base') || '';
+              var itemOrg = norm(item.getAttribute('data-org'));
+              var ok = true;
+              if (bid && itemBase !== bid) ok = false;
+              if (o && !(cardOrg.indexOf(o) >= 0 || itemOrg.indexOf(o) >= 0)) ok = false;
+              item.hidden = !ok;
+              if (ok) visibleItems++;
+            });
+
+            var okCard = true;
+            if (q && cardUser.indexOf(q) < 0) okCard = false;
+            if (o && cardOrg.indexOf(o) < 0 && visibleItems === 0) okCard = false;
+            if (bid && visibleItems === 0) okCard = false;
+            card.hidden = !okCard;
+            if (okCard) {
+              shownUsers++;
+              shownBases += visibleItems;
+            }
+          });
+
+          count.textContent = 'Клиентов: ' + shownUsers + ' из ' + total + ' · баз: ' + shownBases;
+          noResults.hidden = shownUsers > 0;
+        }
+
+        [userFilter, baseFilter, orgFilter].forEach(function (el) {
+          el.addEventListener('input', apply);
+          el.addEventListener('change', apply);
+        });
+        clear.addEventListener('click', function () {
+          userFilter.value = '';
+          baseFilter.value = '';
+          orgFilter.value = '';
+          apply();
+          userFilter.focus();
+        });
+        apply();
+      })();
+      </script>
       {% endif %}
 
 
