@@ -93,7 +93,7 @@
       <div class="sub">Ryzen 9 3900X + B450 Tomahawk Max · 64 ГБ DDR4 · XPG S70 Blade 512 ГБ · Proxmox VE 8.4</div>
     </div>
     <div class="meta">
-      <b>Версия:</b> 2.3 · 05.12.2026<br>
+      <b>Версия:</b> 2.4 · 05.12.2026<br>
       <b>Статус:</b> pve4 в кластере, **VM 213 активна**; идёт финальная проверка<br>
       <b>Источник:</b> docs/Server/new-server-plan.md · pve4
     </div>
@@ -211,7 +211,7 @@
         <li><b>64 ГБ</b> RAM (4×16), стабильно на <b>2133 MT/s</b>; XMP выключен</li>
         <li>1С, PostgreSQL, портал, кластер — работают; бэкап 04:00 на HDD <code>archives1c</code></li>
         <li>Диски: Patriot 45 121 ч PASS, HDD 18 906 ч, 0 переназначенных</li>
-        <li><b>Резерв:</b> Patriot P320 512 ГБ, ext4 <code>/mnt/reserve1c</code>; daily-бэкап в <code>00:00</code>, 7 daily</li>
+        <li><b>Резерв:</b> Patriot P320 512 ГБ, ext4 <code>/mnt/reserve1c</code>; daily-бэкап <code>00:00</code>, 7 daily; <b>VM/CT disks</b></li>
       </ul>
     </div>
     <div class="box">
@@ -235,7 +235,7 @@
     <div class="box">
       <h3>Сделано</h3>
       <ul>
-        <li>Резервный NVMe <b>Patriot P320 512 ГБ</b> отформатирован, смонтирован в <code>/mnt/reserve1c</code></li>
+        <li>Резервный NVMe <b>Patriot P320 512 ГБ</b> отформатирован, смонтирован в <code>/mnt/reserve1c</code>; content <code>backup,images,rootdir</code></li>
         <li>Создано хранилище <code>reserve1c</code> (backup), тестовый бэкап 16,31 ГБ прошёл за 2 мин 40 с</li>
         <li>Восстановление из reserve1c проверено: VM 913, 160 ГБ, 12 мин; после проверки удалена</li>
         <li>Pre-move конфиг: <code>/root/pve4-pre-move-2026-12-04.tar.gz</code> + копия на <code>archives1c</code></li>
@@ -314,7 +314,7 @@
   <div id="chk"></div>
 
   <div class="foot">
-    <span>План переезда сервера 1С · v2.3 · 05.12.2026</span>
+    <span>План переезда сервера 1С · v2.4 · 05.12.2026</span>
     <span>Источники: new-server-plan.md · server-proposal «_финал»</span>
   </div>
 </div>
