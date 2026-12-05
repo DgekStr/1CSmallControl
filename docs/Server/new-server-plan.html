@@ -94,7 +94,7 @@
     </div>
     <div class="meta">
       <b>Версия:</b> 2.2 · 04.12.2026<br>
-      <b>Статус:</b> тестовый сервер готов к переезду; блокеры: первый x16, нет L2/кластера<br>
+      <b>Статус:</b> готов к отключению и переезду; IP .17, VM 213 остановлена, бэкапы сделаны<br>
       <b>Источник:</b> docs/Server/new-server-plan.md · pve4
     </div>
   </div>
@@ -240,7 +240,7 @@
         <li>Восстановление из reserve1c проверено: VM 913, 160 ГБ, 12 мин; после проверки удалена</li>
         <li>Pre-move конфиг: <code>/root/pve4-pre-move-2026-12-04.tar.gz</code> + копия на <code>archives1c</code></li>
         <li>Ежедневный job в <code>00:00</code>, retention 7 daily</li>
-        <li>QEMU guest agent включён, VM 213 onboot=1, диски 80+80 ГБ; <code>vmbr1</code> исправлен на <code>enp40s0</code></li>
+        <li>QEMU guest agent включён, VM 213 <b>onboot=0 до cutover</b>, диски 80+80 ГБ; <code>vmbr1</code> исправлен на <code>enp40s0</code></li>
         <li>Свежий бэкап на reserve1c и archives1c</li>
       </ul>
     </div>
@@ -249,7 +249,7 @@
       <ul>
         <li>Согласовать окно и IP площадки (mgmt + corosync)</li>
         <li>Проверить кабель/линк vmbr1 (USB-NIC) и кластерный коммутатор</li>
-        <li>Сделать финальный бэкап и остановить ВМ 213</li>
+        <li><b>Финальные бэкапы сделаны</b>: reserve1c 11:54, archives1c 11:56; VM 213 остановлена</li>
         <li>Промаркировать диски: XPG, P320, HDD archives1c</li>
         <li>На площадке: сеть → проверка → ввод в кластер → миграция</li>
       </ul>
@@ -333,9 +333,10 @@
     "Резервный NVMe Patriot P320 установлен, daily-бэкап работает",
     "Переезд в серверную — ожидает",
     "Кластер 4 узла / corosync 10.10.10.0/24 — НЕТ",
-    "Миграция ВМ 213 и финальный откат — ожидают"
+    "Финальный бэкап и остановка ВМ 213 выполнены",
+      "Миграция ВМ 213 и финальный откат — ожидают"
   ];
-  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true};
+  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true,9:true};
   var box = document.getElementById("chk");
   var pf = document.getElementById("pf");
   var pn = document.getElementById("pn");
