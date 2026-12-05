@@ -93,15 +93,15 @@
       <div class="sub">Ryzen 9 3900X + B450 Tomahawk Max · 64 ГБ DDR4 · XPG S70 Blade 512 ГБ · Proxmox VE 8.4</div>
     </div>
     <div class="meta">
-      <b>Версия:</b> 2.2 · 04.12.2026<br>
-      <b>Статус:</b> готов к отключению и переезду; IP .17, VM 213 остановлена, бэкапы сделаны<br>
+      <b>Версия:</b> 2.3 · 05.12.2026<br>
+      <b>Статус:</b> pve4 в кластере, **VM 213 активна**; идёт финальная проверка<br>
       <b>Источник:</b> docs/Server/new-server-plan.md · pve4
     </div>
   </div>
 
   <div class="cards">
     <div class="card"><div class="k">Этапов</div><div class="v">8 <small>0–7</small></div></div>
-    <div class="card"><div class="k">Готово</div><div class="v">4 <small>из 8</small></div></div>
+    <div class="card"><div class="k">Готово</div><div class="v">7 <small>из 8</small></div></div>
     <div class="card"><div class="k">Тест дома</div><div class="v">выполнен</div></div>
     <div class="card"><div class="k">Простой 1С</div><div class="v">0 <small>мин (тест)</small></div></div>
   </div>
@@ -148,28 +148,28 @@
       </tr>
       <tr>
         <td class="num b">4</td>
-        <td class="b">Переезд в серверную<br><span style="color:var(--mut);font-weight:400">транспорт, монтаж, сеть</span><br><span class="chip c-imp">ожидает</span></td>
+        <td class="b">Переезд в серверную<br><span style="color:var(--mut);font-weight:400">транспорт, монтаж, сеть</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">2–3 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">связь с кластером, коросинк</span></td>
         <td><span class="chip a-none">нет</span><br><span style="color:var(--mut);font-size:12px">физическая работа; агент готовит конфиг заранее</span></td>
       </tr>
       <tr>
         <td class="num b">5</td>
-        <td class="b">Ввод в кластер<br><span style="color:var(--mut);font-weight:400">pvecm add, кворум</span><br><span class="chip c-crit">блокер</span></td>
+        <td class="b">Ввод в кластер<br><span style="color:var(--mut);font-weight:400">pvecm add, кворум</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">0,5–1 ч</td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G2: 4 узла, Quorate: Yes</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент выполняет join и проверки; подтверждение — человек</span></td>
       </tr>
       <tr>
         <td class="num b">6</td>
-        <td class="b">Миграция ВМ 213<br><span style="color:var(--mut);font-weight:400">--with-local-disks</span><br><span class="chip c-imp">ожидает</span></td>
+        <td class="b">Миграция ВМ 213<br><span style="color:var(--mut);font-weight:400">--with-local-disks</span><br><span class="chip c-norm">готово</span></td>
         <td class="num">40–60 мин<br><span style="color:var(--mut);font-size:11px">простой 15–40 мин</span></td>
         <td><span class="chip c-crit">критично</span><br><span style="color:var(--mut);font-size:12px">гейт G3: ВМ запущена, 1С и портал 200</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">shutdown → migrate → start → мониторинг; окно подтверждает человек</span></td>
       </tr>
       <tr>
         <td class="num b">7</td>
-        <td class="b">Проверка и откат<br><span style="color:var(--mut);font-weight:400">снапшот, чек-лист, ключи</span><br><span class="chip c-imp">ожидает</span></td>
+        <td class="b">Проверка и откат<br><span style="color:var(--mut);font-weight:400">снапшот, чек-лист, ключи</span><br><span class="chip c-imp">проверка</span></td>
         <td class="num">1–2 ч</td>
         <td><span class="chip c-imp">важно</span><br><span style="color:var(--mut);font-size:12px">гейт G4: бэкап восстановлен, лицензии видны</span></td>
         <td><span class="chip a-full">полностью</span><br><span style="color:var(--mut);font-size:12px">агент собирает метрики, отчёт, проверяет публикации</span></td>
@@ -195,13 +195,13 @@
     <div class="bar"><span>1 · железо</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
     <div class="bar"><span>2 · Proxmox</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
     <div class="bar"><span>3 · тест дома</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
-    <div class="bar"><span>4 · переезд</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
-    <div class="bar"><span>5 · кластер</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
-    <div class="bar"><span>6 · миграция</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
-    <div class="bar"><span>7 · проверка</span><div class="track"><div class="fill w" style="width:0"></div></div><span class="num">0%</span></div>
+    <div class="bar"><span>4 · переезд</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>5 · кластер</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>6 · миграция</span><div class="track"><div class="fill g" style="width:100%"></div></div><span class="num">100%</span></div>
+    <div class="bar"><span>7 · проверка</span><div class="track"><div class="fill w" style="width:30%"></div></div><span class="num">30%</span></div>
   </div>
 
-  <h2>Текущее состояние · 04.12.2026</h2>
+  <h2>Текущее состояние · 05.12.2026</h2>
   <div class="grid2">
     <div class="box">
       <h3>Сделано</h3>
@@ -221,16 +221,16 @@
         <li>Второй x16: <b>PCIe 2.0 x2</b> (~1 ГБ/с), занят GPU — переходник NVMe туда не поставить</li>
         <li><b>Резерв:</b> настроен daily-бэкап на P320; нативный <code>pvesr</code> без кластера недоступен</li>
         <li>Кластер: pve4 вне кластера; vmbr1 10.10.10.17, USB-NIC без линка</li>
-        <li>Переезд в серверную и миграция ВМ 213 не выполнены</li>
+        <li>pve4 в кластере (4 узла, Quorate), VM 213 активна; идёт финальная проверка</li>
       </ul>
     </div>
   </div>
 
   <div class="note">
-    <b>Ближайшие шаги:</b> свежий бэкап на reserve1c и archives1c; выключить ВМ/хост; перевозка; на площадке — vmbr0/vmbr1, затем ввод в кластер и миграция. XMP оставить выключенным.
+    <b>Ближайшие шаги:</b> финальная проверка 1С/портала/лицензий/бэкапов; XMP оставить выключенным; проверить, что VM 213 не конфликтует с другими узлами.
   </div>
 
-  <h2>Подготовка к переезду · 04.12.2026</h2>
+  <h2>Подготовка к переезду · 05.12.2026</h2>
   <div class="grid2">
     <div class="box">
       <h3>Сделано</h3>
@@ -314,7 +314,7 @@
   <div id="chk"></div>
 
   <div class="foot">
-    <span>План переезда сервера 1С · v2.2 · 04.12.2026</span>
+    <span>План переезда сервера 1С · v2.3 · 05.12.2026</span>
     <span>Источники: new-server-plan.md · server-proposal «_финал»</span>
   </div>
 </div>
@@ -331,12 +331,12 @@
     "Первый x16 диагностирован — не работает",
     "GPU работает во втором x16; без GPU нет POST",
     "Резервный NVMe Patriot P320 установлен, daily-бэкап работает",
-    "Переезд в серверную — ожидает",
-    "Кластер 4 узла / corosync 10.10.10.0/24 — НЕТ",
+    "Переезд в серверную выполнен, pve4 на 192.168.0.17",
+    "Кластер 4 узла, Quorate: Yes",
     "Финальный бэкап и остановка ВМ 213 выполнены",
-      "Миграция ВМ 213 и финальный откат — ожидают"
+      "VM 213 активирована, финальная проверка — в процессе"
   ];
-  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true,9:true};
+  var defaults = {0:true,1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true,9:true,10:true,11:true};
   var box = document.getElementById("chk");
   var pf = document.getElementById("pf");
   var pn = document.getElementById("pn");
