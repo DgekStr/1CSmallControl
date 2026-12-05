@@ -37,14 +37,17 @@ DISK_MIN="$(json_get monitor_disk_min_gb '10')"
 BACKUP_MAX="$(json_get monitor_backup_max_h '28')"
 ENABLED="$(json_get monitor_enabled '1')"
 RESOLVE="$(json_get monitor_resolve '1c.dgek.ru:443:192.168.0.15')"
+MM_PROXY="$(json_get mm_proxy "$(json_get monitor_resolve '1c.dgek.ru:443:192.168.0.15')")"
+MM_USE_PROXY="$(json_get mm_use_proxy '1')"
 
 python3 - "$MODE" "$URL" "$HOOK" "$THRESHOLD" "$DISK_MIN" "$BACKUP_MAX" "$ENABLED" \
-         "$STATUS_FILE" "$STATE" "$LOG" "$RESOLVE" <<'PY'
-import json, os, shutil, subprocess, sys, time, urllib.request
+         "$STATUS_FILE" "$STATE" "$LOG" "$RESOLVE" "$MM_PROXY" "$MM_USE_PROXY" <<'PY'
+import json, os, shutil, subprocess, sys, time
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 
 (mode, url, hook, threshold, disk_min, backup_max, enabled,
- status_file, state_file, log_file, resolve) = sys.argv[1:12]
+ status_file, state_file, log_file, resolve, mm_proxy, mm_use_proxy) = sys.argv[1:14]
 
 threshold = max(1, int(threshold or 2))
 disk_min = float(disk_min or 10)
@@ -77,17 +80,25 @@ def save(path, data):
 def mm_send(text):
     if not hook:
         return False
-    payload = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
-    req = urllib.request.Request(hook, data=payload,
-                                 headers={'Content-Type': 'application/json; charset=utf-8'})
+    payload = json.dumps({'text': text}, ensure_ascii=False)
+    cmd = ['curl', '-sS', '--max-time', '15', '-X', 'POST', hook,
+           '-H', 'Content-Type: application/json; charset=utf-8',
+           '--data-binary', payload]
+    if str(mm_use_proxy).strip().lower() not in ('0', 'false', 'off', 'no') and mm_proxy:
+        parts = mm_proxy.split(':')
+        target = urlsplit(hook)
+        if len(parts) == 3 and target.hostname:
+            target_port = target.port or (443 if target.scheme == 'https' else 80)
+            cmd[1:1] = ['--resolve', '%s:%s:%s' % (target.hostname, target_port, parts[2])]
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            ok = 200 <= resp.status < 300
-            log('Mattermost: %s' % ('отправлено' if ok else 'код %s' % resp.status))
-            return ok
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+        ok = out.returncode == 0
+        log('Mattermost: %s' % ('отправлено' if ok else 'ошибка: %s' % (out.stderr or '')[:160]))
+        return ok
     except Exception as exc:
         log('Mattermost ошибка: %s' % exc)
         return False
+
 
 def check_http():
     try:

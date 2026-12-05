@@ -597,6 +597,18 @@
           </label>
           <p class="muted small">Mattermost → Интеграции → Входящие вебхуки. Пустое поле отключает уведомления.</p>
 
+          <label class="field">Прокси-сервер для Mattermost (как в Мониторинге)
+            <input name="mm_proxy" value="{{ settings.mm_proxy or settings.monitor_resolve }}"
+                   placeholder="1c.dgek.ru:443:192.168.0.15" autocomplete="off">
+          </label>
+          <p class="muted small">Единый адрес с «📊 Мониторинг → Проверять через прокси». Для Mattermost используется IP:порт,
+            хост вебхука резолвится через него. Пусто — взять значение из Мониторинга.</p>
+
+          <label class="check-label ack" style="margin:10px 0">
+            <input type="checkbox" name="mm_use_proxy" value="1" {% if settings.mm_use_proxy != '0' %}checked{% endif %}>
+            Использовать прокси для сообщений Mattermost
+          </label>
+
           <label class="check-label ack" style="margin:10px 0">
             <input type="checkbox" name="mm_login_alerts" value="1" {% if settings.mm_login_alerts == '1' %}checked{% endif %}>
             Сообщать о блокировке входа (5 неудачных попыток)

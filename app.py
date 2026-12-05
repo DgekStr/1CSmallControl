@@ -7,9 +7,11 @@ import io
 import http.client
 import base64
 import json
+import socket
+import ssl
 import urllib.request
 import zipfile
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 import os
 import re
 import sqlite3
@@ -799,6 +801,88 @@ def _sb_sizes(slugs):
     return out
 
 
+_MM_PROXY_RE = re.compile(r'^([A-Za-z0-9._-]+):(\d{2,5}):((?:\d{1,3}\.){3}\d{1,3})$')
+
+
+class _ResolvedHTTPConnection(http.client.HTTPConnection):
+    """HTTP-соединение к IP, но с оригинальным Host (для прокси/резолва)."""
+
+    def __init__(self, host, port, ip, timeout):
+        super().__init__(host, port, timeout=timeout)
+        self._resolve_ip = ip
+
+    def connect(self):
+        self.sock = socket.create_connection((self._resolve_ip, self.port), self.timeout)
+
+
+class _ResolvedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS к IP с SNI/Host оригинального хоста вебхука."""
+
+    def __init__(self, host, port, ip, timeout, context):
+        super().__init__(host, port, timeout=timeout, context=context)
+        self._resolve_ip = ip
+
+    def connect(self):
+        raw = socket.create_connection((self._resolve_ip, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+
+
+def _mm_proxy_target():
+    """Возвращает (port, ip) из единой настройки прокси/резолва или None."""
+    try:
+        values = _settings_all()
+    except Exception:  # noqa: BLE001
+        return None
+    if str(values.get('mm_use_proxy', '1')).strip().lower() in ('0', 'false', 'off', 'no'):
+        return None
+    raw = (values.get('mm_proxy') or values.get('monitor_resolve') or '').strip()
+    match = _MM_PROXY_RE.fullmatch(raw)
+    if not match:
+        return None
+    port = int(match.group(2))
+    if not 1 <= port <= 65535:
+        return None
+    return port, match.group(3)
+
+
+def _mm_post(url, body, headers=None, timeout=10):
+    """POST в Mattermost. При настроенном прокси IP берётся из host:port:ip,
+    а TLS/Host остаются оригинальными — как curl --resolve для chat.dgek.ru."""
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+            return False
+        target = _mm_proxy_target()
+        if not target:
+            req = urllib.request.Request(url, data=body, headers=headers or {})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                resp.read()
+            return 200 <= resp.status < 300
+
+        port, ip = target
+        path = parsed.path or '/'
+        if parsed.query:
+            path += '?' + parsed.query
+        if parsed.scheme == 'https':
+            context = ssl.create_default_context()
+            conn = _ResolvedHTTPSConnection(parsed.hostname, port, ip, timeout, context)
+        else:
+            conn = _ResolvedHTTPConnection(parsed.hostname, port, ip, timeout)
+        try:
+            conn.request('POST', path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            resp.read()
+            return 200 <= resp.status < 300
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001
+        try:
+            app.logger.warning('Mattermost send failed: %s', exc)
+        except Exception:  # noqa: BLE001
+            pass
+        return False
+
+
 def _mm_notify(text, hook=None):
     """Сообщение в Mattermost. Хук берётся из настроек портала (или из env)."""
     url = hook
@@ -811,15 +895,8 @@ def _mm_notify(text, hook=None):
         url = os.environ.get('PORTAL_MM_LOGIN_HOOK', '')
     if not url:
         return False
-    try:
-        payload = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
-        req = urllib.request.Request(url, data=payload,
-                                     headers={'Content-Type': 'application/json; charset=utf-8'})
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            resp.read()
-        return 200 <= resp.status < 300
-    except Exception:  # noqa: BLE001
-        return False
+    payload = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
+    return _mm_post(url, payload, headers={'Content-Type': 'application/json; charset=utf-8'}, timeout=6)
 
 
 def _login_blocked(username, ip):
@@ -2560,6 +2637,8 @@ DEFAULT_SETTINGS = {
     'pg_admin_user': 'postgres',
     'mm_hook': os.environ.get('PORTAL_MM_LOGIN_HOOK', ''),
     'mm_login_alerts': '1',
+    'mm_proxy': os.environ.get('PORTAL_MM_PROXY', ''),
+    'mm_use_proxy': '1',
     'backup_enabled': '1',
     'backup_time': '04:00',
     'backup_keep': '14',
@@ -2887,10 +2966,18 @@ def admin_settings_backup_run():
 def admin_settings_mm():
     check_csrf()
     hook = (request.form.get('mm_hook') or '').strip()
+    proxy = (request.form.get('mm_proxy') or '').strip()
+    if proxy and not _MM_PROXY_RE.fullmatch(proxy):
+        flash('Прокси: формат host:port:ip, например 1c.dgek.ru:443:192.168.0.15')
+        return redirect(url_for('admin_settings'))
     _setting_set('mm_hook', hook)
     _setting_set('mm_login_alerts', '1' if request.form.get('mm_login_alerts') else '0')
+    _setting_set('mm_proxy', proxy)
+    _setting_set('mm_use_proxy', '1' if request.form.get('mm_use_proxy') else '0')
+    if not _write_settings_json():
+        return redirect(url_for('admin_settings'))
     _cache.clear()
-    audit('settings_mm', 'login_alerts=%s' % request.form.get('mm_login_alerts'))
+    audit('settings_mm', 'login_alerts=%s proxy=%s' % (request.form.get('mm_login_alerts'), proxy or 'inherit'))
     flash('Настройки уведомлений сохранены' if hook else 'Хук очищен — уведомления отключены')
     return redirect(url_for('admin_settings'))
 
@@ -4242,32 +4329,20 @@ def _mm_notify_attachment(text, file_storage=None):
         url = os.environ.get('PORTAL_MM_LOGIN_HOOK', '')
     if not url:
         return False
-    try:
-        if not file_storage:
-            payload = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
-            req = urllib.request.Request(url, data=payload,
-                                         headers={'Content-Type': 'application/json; charset=utf-8'})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                resp.read()
-            return 200 <= resp.status < 300
-        boundary = '----portal' + secrets.token_hex(8)
-        name = getattr(file_storage, 'filename', 'screenshot.png') or 'screenshot.png'
-        data = file_storage.read() or b''
-        parts = []
-        for field, value in (('text', text),):
-            parts.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'
-                          % (boundary, field, value)).encode('utf-8'))
-        parts.append(('--%s\r\nContent-Disposition: form-data; name="files"; filename="%s"\r\n'
-                      'Content-Type: image/png\r\n\r\n' % (boundary, name)).encode('utf-8') + data + b'\r\n')
-        parts.append(('--%s--\r\n' % boundary).encode('utf-8'))
-        body = b''.join(parts)
-        req = urllib.request.Request(url, data=body, headers={
-            'Content-Type': 'multipart/form-data; boundary=%s' % boundary})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            resp.read()
-        return 200 <= resp.status < 300
-    except Exception:  # noqa: BLE001
-        return False
+    if not file_storage:
+        payload = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
+        return _mm_post(url, payload, headers={'Content-Type': 'application/json; charset=utf-8'}, timeout=15)
+    boundary = '----portal' + secrets.token_hex(8)
+    name = getattr(file_storage, 'filename', 'screenshot.png') or 'screenshot.png'
+    data = file_storage.read() or b''
+    parts = []
+    parts.append(('--%s\r\nContent-Disposition: form-data; name="text"\r\n\r\n%s\r\n'
+                  % (boundary, text)).encode('utf-8'))
+    parts.append(('--%s\r\nContent-Disposition: form-data; name="files"; filename="%s"\r\n'
+                  'Content-Type: image/png\r\n\r\n' % (boundary, name)).encode('utf-8') + data + b'\r\n')
+    parts.append(('--%s--\r\n' % boundary).encode('utf-8'))
+    body = b''.join(parts)
+    return _mm_post(url, body, headers={'Content-Type': 'multipart/form-data; boundary=%s' % boundary}, timeout=20)
 
 
 @app.route('/admin/jobs')

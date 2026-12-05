@@ -6,6 +6,7 @@ import os
 import sqlite3
 import subprocess
 import time
+from urllib.parse import urlsplit
 
 DB_PATH = os.environ.get('PORTAL_DB', '/opt/1c-portal/portal.db')
 
@@ -87,10 +88,19 @@ def notify(text):
     if not hook:
         return
     payload = json.dumps({'text': text}, ensure_ascii=False)
+    cmd = ['curl', '-s', '-m', '10', '-X', 'POST', hook,
+           '-H', 'Content-Type: application/json; charset=utf-8',
+           '--data-binary', payload]
+    proxy = _setting('mm_proxy', '') or _setting('monitor_resolve', '')
+    use_proxy = str(_setting('mm_use_proxy', '1') or '1').strip().lower() not in ('0', 'false', 'off', 'no')
+    if use_proxy and proxy:
+        parts = proxy.split(':')
+        target = urlsplit(hook)
+        if len(parts) == 3 and target.hostname:
+            target_port = target.port or (443 if target.scheme == 'https' else 80)
+            cmd[1:1] = ['--resolve', '%s:%s:%s' % (target.hostname, target_port, parts[2])]
     try:
-        subprocess.run(['curl', '-s', '-m', '10', '-X', 'POST', hook,
-                        '-H', 'Content-Type: application/json; charset=utf-8',
-                        '--data-binary', payload], capture_output=True, timeout=20)
+        subprocess.run(cmd, capture_output=True, timeout=20)
     except Exception:  # noqa: BLE001
         pass
 
