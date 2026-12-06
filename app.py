@@ -39,7 +39,7 @@ IC_HOST = os.environ.get('PORTAL_IC_HOST', '1c.example.ru')
 SUPPORT_URL = os.environ.get('PORTAL_SUPPORT_URL', 'https://example.ru/contacts.html')
 SUPPORT_NAME = os.environ.get('PORTAL_SUPPORT_NAME', 'example.ru')
 # Версия портала — выводится в шапке и подвале.
-APP_VERSION = os.environ.get('PORTAL_VERSION', '2.1.8')
+APP_VERSION = os.environ.get('PORTAL_VERSION', '2.1.9')
 
 app = Flask(__name__)
 # S-09: ограничение размера запроса
@@ -648,6 +648,30 @@ def _web_denied(slug, kind='no-access', status=403):
     resp = make_response(html, status)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
+
+
+@app.route('/api/web_auth', methods=['GET'])
+def api_web_auth():
+    """Проверка доступа для nginx auth_request перед прямым прокси в 1С."""
+    if not session.get('uid'):
+        return Response('', 401)
+    uri = request.headers.get('X-Original-URI', '')
+    m = re.match(r'^/WEB/([^/]+)/', uri)
+    if not m:
+        return Response('', 400)
+    slug = m.group(1)
+    base = db().execute(
+        "SELECT * FROM bases WHERE is_active = 1 AND (slug = ? OR ib_name = ? OR db_name = ?)",
+        (slug, slug, slug)).fetchone()
+    if not base:
+        return Response('', 404)
+    if session.get('role') != 'admin':
+        allowed = db().execute(
+            "SELECT 1 FROM access WHERE user_id = ? AND base_id = ?",
+            (session['uid'], base['id'])).fetchone()
+        if not allowed:
+            return Response('', 403)
+    return Response('', 204)
 
 
 @app.route('/WEB/<slug>/', defaults={'rest': ''}, methods=WEB_METHODS)
