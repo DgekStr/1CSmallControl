@@ -55,3 +55,7 @@ _db/
 *.dt
 soft/
 docs/Server/plan-access.log
+# Локальные копии с секретами, бэкапы и рабочие отчёты
+*.local.html
+templates/*.bak-*
+docs/Server/111/

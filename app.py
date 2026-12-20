@@ -39,7 +39,7 @@ IC_HOST = os.environ.get('PORTAL_IC_HOST', '1c.example.ru')
 SUPPORT_URL = os.environ.get('PORTAL_SUPPORT_URL', 'https://example.ru/contacts.html')
 SUPPORT_NAME = os.environ.get('PORTAL_SUPPORT_NAME', 'example.ru')
 # Версия портала — выводится в шапке и подвале.
-APP_VERSION = os.environ.get('PORTAL_VERSION', '2.1.9')
+APP_VERSION = os.environ.get('PORTAL_VERSION', '2.2.0')
 
 app = Flask(__name__)
 # S-09: ограничение размера запроса
@@ -2401,14 +2401,10 @@ def admin_stats():
         GROUP BY v.username
         ORDER BY last_seen DESC""").fetchall()
 
-    live_sessions = _cached_swr('live', 60, 1800, _sessions_snapshot)
-    # обновляем историю клиентов при открытии статистики (не чаще раза в 20 с)
-    try:
-        hit = _cache.get('live')
-        if not hit or time.time() - hit[0] > 20:
-            _cache['live'] = (time.time(), _sessions_snapshot())
-    except Exception:  # noqa: BLE001
-        pass
+    # Для страницы статистики всегда читаем сеансы заново: у веб-клиента
+    # 1С не отдаёт host, и старый кэш воркера может показывать пустой IP.
+    live_sessions = _sessions_snapshot()
+    _cache['live'] = (time.time(), live_sessions)
     # base обязателен в выборке: без него история показывала «—»
     # host у веб-клиента 1С пустой — подставляем IP из визитов портала
     client_history = db().execute("""

@@ -24,6 +24,11 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y python3-flask gunicorn --grace
 echo "=== 2/5 файлы ==="
 mkdir -p "$APP_DIR"
 cp -r app.py templates static "$APP_DIR"/
+# Алгоритм создания чистых БД: проверка не меняет пароль PostgreSQL,
+# создание сохраняет db-creds и не копирует шаблонных пользователей в пустую ИБ.
+install -m 0755 1c-create-base.sh /usr/local/bin/1c-create-base
+install -m 0755 1c-verify-base.sh /usr/local/bin/1c-verify-base
+install -m 0755 1c-republish-base.sh /usr/local/bin/1c-republish-base
 if [ ! -f "$APP_DIR/.secret_key" ]; then
   head -c 32 /dev/urandom | base64 > "$APP_DIR/.secret_key"
 fi
@@ -46,7 +51,7 @@ User=www-data
 Group=www-data
 WorkingDirectory=$APP_DIR
 Environment=PORTAL_DB=$APP_DIR/portal.db
-Environment=PORTAL_VERSION=${PORTAL_VERSION:-2.1.9}
+Environment=PORTAL_VERSION=${PORTAL_VERSION:-2.2.0}
 Environment=PORTAL_IC_HOST=${PORTAL_IC_HOST:-1c.example.ru}
 Environment=PORTAL_SUPPORT_NAME=${PORTAL_SUPPORT_NAME:-example.ru}
 Environment=PORTAL_SUPPORT_URL=${PORTAL_SUPPORT_URL:-https://example.ru/contacts.html}

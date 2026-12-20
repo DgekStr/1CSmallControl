@@ -15,7 +15,7 @@ if [ -f "$CONF" ]; then
   . "$CONF"
 fi
 
-RAC=${IC_RAC:-/opt/1cv8/x86_64/8.3.27.2342/rac}
+RAC=${IC_RAC:-timeout 3 /opt/1cv8/x86_64/8.3.27.2342/rac}
 RAS=${IC_RAS:-127.0.0.1:1545}
 CA=(--cluster-user="${IC_CLUSTER_USER:-}" --cluster-pwd="${IC_CLUSTER_PWD:-}")
 
@@ -23,7 +23,7 @@ CLUSTER=$($RAC "$RAS" cluster list 2>/dev/null | awk '/^cluster/{print $3; exit}
 [ -n "$CLUSTER" ] || { echo "кластер 1С недоступен"; exit 2; }
 
 # уже есть в кластере?
-EXISTS=$($RAC "$RAS" infobase summary list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null | grep -c "name     : $NAME")
+EXISTS=$($RAC "$RAS" infobase summary list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null | grep -cE "name[[:space:]]*:[[:space:]]*${NAME}$")
 if [ "$EXISTS" -gt 0 ]; then
   echo "база $NAME уже есть в кластере"
   /usr/local/bin/1c-republish-base "$NAME" "$DB" >/dev/null 2>&1 || true
@@ -53,7 +53,7 @@ if [ "$RC" -ne 0 ]; then
   exit 4
 fi
 
-if ! $RAC "$RAS" infobase summary list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null | grep -q "name     : $NAME"; then
+if ! $RAC "$RAS" infobase summary list --cluster="$CLUSTER" "${CA[@]}" 2>/dev/null | grep -qE "name[[:space:]]*:[[:space:]]*${NAME}$"; then
   echo "база не появилась в кластере: $(echo "$OUT" | head -2 | tr '\n' ' ')"
   exit 5
 fi
@@ -61,4 +61,14 @@ fi
 echo "  [3/3] публикация"
 /usr/local/bin/1c-republish-base "$NAME" "$DB" | sed 's/^/    /'
 
+  CREDS=/etc/1c-portal/db-creds
+  mkdir -p /etc/1c-portal
+  touch "$CREDS"; chmod 640 "$CREDS"
+  grep -v "^$DB=" "$CREDS" > "$CREDS.tmp" 2>/dev/null || true
+  echo "$DB=$PWD" >> "$CREDS.tmp"
+  mv "$CREDS.tmp" "$CREDS"
+  # Для чистой ИБ не копируем эталонных пользователей: без загруженной конфигурации
+  # роли отсутствуют, и такие пользователи лишаются прав администратора.
+  # Первый сеанс Конфигуратора получает права администратора и создаёт пользователей.
+  /usr/local/bin/1c-verify-base "$NAME" "$DB" "$ROLE" "$PWD" | sed "s/^/    /"
 echo "готова пустая база $NAME — загрузите данные через Конфигуратор (.dt)"

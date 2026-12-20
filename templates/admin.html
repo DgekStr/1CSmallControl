@@ -332,6 +332,26 @@
         var cards = Array.prototype.slice.call(document.querySelectorAll('[data-access-card]'));
         var total = cards.length;
         var orgList = document.getElementById('access-org-list');
+        var STORAGE_KEY = 'admin-access-filters';
+
+        function saveFilters() {
+          try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+              user: userFilter.value,
+              base: baseFilter.value,
+              org: orgFilter.value
+            }));
+          } catch (e) { /* приватный режим — просто не сохраняем */ }
+        }
+
+        function restoreFilters() {
+          try {
+            var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
+            if (saved.user) userFilter.value = saved.user;
+            if (saved.base) baseFilter.value = saved.base;
+            if (saved.org) orgFilter.value = saved.org;
+          } catch (e) { /* повреждённое значение игнорируем */ }
+        }
 
         // Собираем организации из клиентов и баз для подсказки.
         var seen = {};
@@ -392,17 +412,23 @@
           noResults.hidden = shownUsers > 0;
         }
 
+        function onChange() {
+          saveFilters();
+          apply();
+        }
         [userFilter, baseFilter, orgFilter].forEach(function (el) {
-          el.addEventListener('input', apply);
-          el.addEventListener('change', apply);
+          el.addEventListener('input', onChange);
+          el.addEventListener('change', onChange);
         });
         clear.addEventListener('click', function () {
           userFilter.value = '';
           baseFilter.value = '';
           orgFilter.value = '';
+          saveFilters();
           apply();
           userFilter.focus();
         });
+        restoreFilters();
         apply();
       })();
       </script>
@@ -928,6 +954,27 @@
         </div>
       </div>
 
+      <h2 class="section-title" id="stats-live">Подключения к 1С сейчас</h2>
+      <div class="table-scroll">
+        <table class="data-table filterable">
+          <thead><tr><th>Пользователь</th><th>Клиент</th><th>База</th><th>IP-адрес</th><th>Начало</th><th>Активность</th></tr></thead>
+          <tbody>
+          {% for s in stats_live %}
+            <tr>
+              <td class="mono">{{ s.user }}</td>
+              <td><span class="badge {{ 'success' if s.app == 'WebClient' else 'warning' if s.app == 'Designer' else 'neutral' }}">{{ client_label(s.app) }}</span></td>
+              <td class="mono">{{ s.base or '—' }}</td>
+          <td class="mono muted">{{ s.host }}</td>
+              <td class="muted">{{ dt(s.started) }}</td>
+              <td class="muted">{{ dt(s.last) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="muted">Активных подключений нет</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
       <h2 class="section-title" id="stats-users">По пользователям</h2>
       <div class="table-scroll">
         <table class="data-table filterable">
@@ -948,27 +995,6 @@
             </tr>
           {% else %}
             <tr><td colspan="9" class="muted">Данных пока нет — статистика начнёт собираться с этого момента</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <h2 class="section-title" id="stats-live">Подключения к 1С сейчас</h2>
-      <div class="table-scroll">
-        <table class="data-table filterable">
-          <thead><tr><th>Пользователь</th><th>Клиент</th><th>База</th><th>IP-адрес</th><th>Начало</th><th>Активность</th></tr></thead>
-          <tbody>
-          {% for s in stats_live %}
-            <tr>
-              <td class="mono">{{ s.user }}</td>
-              <td><span class="badge {{ 'success' if s.app == 'WebClient' else 'warning' if s.app == 'Designer' else 'neutral' }}">{{ client_label(s.app) }}</span></td>
-              <td class="mono">{{ s.base or '—' }}</td>
-          <td class="mono muted">{{ s.host }}</td>
-              <td class="muted">{{ dt(s.started) }}</td>
-              <td class="muted">{{ dt(s.last) }}</td>
-            </tr>
-          {% else %}
-            <tr><td colspan="6" class="muted">Активных подключений нет</td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -1850,3 +1876,4 @@
 </script>
 </body>
 </html>
+
